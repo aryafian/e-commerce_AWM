@@ -38,17 +38,16 @@ export default function TentangPage() {
                 untuk memantau status pesanan.
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
                   href="/katalog"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1A1411] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#1A1411] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20] sm:w-auto"
                 >
-                  <span>Jelajahi Katalog</span>
-                  <span aria-hidden="true">→</span>
+                  Jelajahi Katalog
                 </Link>
                 <Link
                   href="/"
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#CFC6BD] bg-white px-6 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#CFC6BD] bg-white px-6 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2] sm:w-auto"
                 >
                   Kembali ke Beranda
                 </Link>

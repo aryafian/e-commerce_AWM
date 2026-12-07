@@ -63,7 +63,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   analytics: 'Analitik Penjualan',
 };
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 function getJakartaDateKey(iso: string): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -443,11 +443,10 @@ export function AdminDashboardClient({
   }
 
   function navButtonClass(active: boolean) {
-    return `flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-      active
+    return `flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${active
         ? 'bg-[#FAF2EA] text-[#9A4D18]'
         : 'text-[#635B55] hover:bg-[#F7F5F2] hover:text-[#1A1411]'
-    }`;
+      }`;
   }
 
   function renderSidebarContent() {
@@ -598,9 +597,8 @@ export function AdminDashboardClient({
         <div className="rounded-2xl border border-[#ECEEF4] bg-white p-5">
           <p className="text-xs font-medium text-[#606878]">Pesanan Perlu Diproses</p>
           <p
-            className={`mt-2 text-3xl font-bold tabular-nums ${
-              summary.pendingCount > 0 ? 'text-[#9A4D18]' : 'text-[#1A1411]'
-            }`}
+            className={`mt-2 text-3xl font-bold tabular-nums ${summary.pendingCount > 0 ? 'text-[#9A4D18]' : 'text-[#1A1411]'
+              }`}
           >
             {summary.pendingCount}
           </p>
@@ -770,11 +768,10 @@ export function AdminDashboardClient({
                     type="button"
                     onClick={() => setStatusFilter(f.value)}
                     aria-pressed={active}
-                    className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                      active
+                    className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold transition-colors ${active
                         ? 'bg-[#9A4D18] text-white'
                         : 'bg-[#F7F5F2] text-[#635B55] hover:bg-[#ECE5DE] hover:text-[#1A1411]'
-                    }`}
+                      }`}
                   >
                     {f.label}
                   </button>
@@ -942,9 +939,8 @@ export function AdminDashboardClient({
               {filteredOrders.map((order) => (
                 <li
                   key={order.id}
-                  className={`rounded-2xl border border-[#ECEEF4] bg-white p-4 ${
-                    highlightedId === order.id ? 'animate-order-highlight' : ''
-                  }`}
+                  className={`rounded-2xl border border-[#ECEEF4] bg-white p-4 ${highlightedId === order.id ? 'animate-order-highlight' : ''
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -1111,11 +1107,10 @@ export function AdminDashboardClient({
                   type="button"
                   disabled={updatingProductId === product.id}
                   onClick={() => handleToggleProductActive(product)}
-                  className={`min-h-[44px] rounded-full px-4 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                    product.is_active
+                  className={`min-h-[44px] rounded-full px-4 text-xs font-semibold transition-colors disabled:opacity-50 ${product.is_active
                       ? 'border border-[#E2E5EE] bg-white text-[#1E2433] hover:bg-[#F5F6FA]'
                       : 'bg-[#9A4D18] text-white hover:bg-[#7F3E12]'
-                  }`}
+                    }`}
                 >
                   {product.is_active ? 'Sembunyikan' : 'Aktifkan'}
                 </button>
@@ -1157,20 +1152,22 @@ export function AdminDashboardClient({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky topbar harmonized with the warm espresso-amber landing theme */}
         <header className="sticky top-0 z-30 border-b border-[#E8E2DC] bg-white/95 backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#ECEEF4] bg-[#F5F6FA] px-3 text-xs font-semibold text-[#1E2433] lg:hidden"
-              >
-                Menu
-              </button>
-              <h1 className="text-base font-semibold text-[#1E2433] sm:text-lg">
-                {SECTION_TITLES[section]}
-              </h1>
+          <div className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(true)}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] px-3 text-xs font-semibold text-[#1A1411] lg:hidden"
+                >
+                  Menu
+                </button>
+                <h1 className="text-base font-semibold text-[#1A1411] sm:text-lg">
+                  {SECTION_TITLES[section]}
+                </h1>
+              </div>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F6FA] px-2.5 py-1 text-xs font-medium text-[#1E2433]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F5F2] px-2.5 py-1 text-xs font-medium text-[#1A1411]"
                 title="Status koneksi Supabase Realtime"
               >
                 <span
@@ -1181,7 +1178,7 @@ export function AdminDashboardClient({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
               {/* Segmented period switcher (7d | 30d | 90d | Semua) */}
               <div
                 role="group"
@@ -1196,7 +1193,7 @@ export function AdminDashboardClient({
                       type="button"
                       onClick={() => setDateRange(r.value)}
                       aria-pressed={active}
-                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                      className={`min-h-[36px] rounded-full px-3 text-xs font-semibold transition-colors sm:px-3.5 ${
                         active
                           ? 'bg-[#9A4D18] text-white'
                           : 'text-[#635B55] hover:text-[#1A1411]'
@@ -1208,28 +1205,30 @@ export function AdminDashboardClient({
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (section !== 'dashboard' && section !== 'orders') {
-                    setSection('orders');
-                  }
-                  setTimeout(() => searchInputRef.current?.focus(), 50);
-                }}
-                aria-label="Cari pesanan"
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#F7F5F2] px-3.5 text-xs font-semibold text-[#1A1411] hover:bg-[#ECE5DE]"
-              >
-                Cari
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (section !== 'dashboard' && section !== 'orders') {
+                      setSection('orders');
+                    }
+                    setTimeout(() => searchInputRef.current?.focus(), 50);
+                  }}
+                  aria-label="Cari pesanan"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#F7F5F2] px-3.5 text-xs font-semibold text-[#1A1411] hover:bg-[#ECE5DE]"
+                >
+                  Cari
+                </button>
 
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                disabled={filteredOrders.length === 0}
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Ekspor CSV
-              </button>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={filteredOrders.length === 0}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#1A1411] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Ekspor CSV
+                </button>
+              </div>
             </div>
           </div>
         </header>

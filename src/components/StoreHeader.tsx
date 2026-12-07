@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AwmBar } from './AwmBar';
 import {
@@ -14,7 +14,15 @@ interface StoreHeaderProps {
   onCartClick?: () => void;
 }
 
+const NAV_LINKS = [
+  { href: '/', label: 'Beranda' },
+  { href: '/katalog', label: 'Katalog' },
+  { href: '/tentang', label: 'Tentang' },
+  { href: '/cek-pesanan', label: 'Cek Pesanan' },
+] as const;
+
 export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const quantities = useSyncExternalStore(
     subscribeCart,
     getCartSnapshot,
@@ -23,19 +31,28 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
 
   const totalItems = Object.values(quantities).reduce((sum, q) => sum + q, 0);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   function linkClass(href: string) {
     const active = activePath === href;
-    return `inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+    return `inline-flex min-h-[40px] items-center justify-center rounded-full px-3.5 text-sm font-medium transition-colors ${
       active ? 'bg-[#1A1411] text-white' : 'text-[#1A1411] hover:bg-white'
     }`;
   }
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E8E2DC] bg-white/95 shadow-[0_4px_20px_rgba(26,20,17,0.04)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight text-[#1A1411]"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-base font-medium tracking-tight text-[#1A1411]"
         >
           <span
             aria-hidden="true"
@@ -44,25 +61,19 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
           <span>Kedai Seduh</span>
         </Link>
 
+        {/* Desktop navigation */}
         <nav
           aria-label="Navigasi toko"
-          className="flex flex-wrap items-center gap-1 rounded-full border border-[#E8E2DC] bg-[#F7F5F2] px-2 py-1"
+          className="hidden items-center gap-1 rounded-full border border-[#E8E2DC] bg-[#F7F5F2] px-2 py-1 md:flex"
         >
-          <Link href="/" className={linkClass('/')}>
-            Beranda
-          </Link>
-          <Link href="/katalog" className={linkClass('/katalog')}>
-            Katalog
-          </Link>
-          <Link href="/tentang" className={linkClass('/tentang')}>
-            Tentang
-          </Link>
-          <Link href="/cek-pesanan" className={linkClass('/cek-pesanan')}>
-            Cek Pesanan
-          </Link>
+          {NAV_LINKS.map((item) => (
+            <Link key={item.href} href={item.href} className={linkClass(item.href)}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {totalItems > 0 ? (
             onCartClick ? (
               <button
@@ -119,10 +130,9 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
           ) : (
             <Link
               href="/katalog"
-              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border border-[#1A1411]/35 bg-transparent px-4 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#1A1411]/5 sm:text-sm"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#1A1411]/35 bg-transparent px-4 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#1A1411]/5 sm:px-5 sm:text-sm"
             >
-              <span>Pesan</span>
-              <span aria-hidden="true">→</span>
+              Pesan
             </Link>
           )}
 
@@ -151,8 +161,46 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
               <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
             </svg>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label="Buka menu navigasi"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#1A1411]/30 bg-transparent px-3.5 text-xs font-semibold text-[#1A1411] hover:bg-[#1A1411]/5 md:hidden"
+          >
+            {mobileMenuOpen ? 'Tutup' : 'Menu'}
+          </button>
         </div>
       </div>
+
+      {/* Mobile navigation panel */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Navigasi mobile"
+          className="border-t border-[#E8E2DC] bg-white px-4 py-3 md:hidden"
+        >
+          <div className="flex flex-col gap-1.5">
+            {NAV_LINKS.map((item) => {
+              const active = activePath === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#1A1411] text-white'
+                      : 'bg-[#F7F5F2] text-[#1A1411] hover:bg-[#ECE5DE]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       <AwmBar />
     </header>

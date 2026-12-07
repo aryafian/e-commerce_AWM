@@ -99,6 +99,7 @@ export function StorefrontClient({
   );
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
 
@@ -168,15 +169,16 @@ export function StorefrontClient({
   }, [mode]);
 
   useEffect(() => {
-    if (!checkoutModalOpen) return;
+    if (!checkoutModalOpen && !mobileMenuOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setCheckoutModalOpen(false);
+        setMobileMenuOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [checkoutModalOpen]);
+  }, [checkoutModalOpen, mobileMenuOpen]);
 
   const activeProducts = useMemo(
     () => products.filter((p) => p.is_active),
@@ -679,15 +681,9 @@ export function StorefrontClient({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[48px] w-full items-center justify-between rounded-full bg-[#1A1411] py-1.5 pr-1.5 pl-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#1A1411] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span>{submitting ? 'Mengirim pesanan...' : 'Kirim Pesanan Sekarang'}</span>
-              <span
-                aria-hidden="true"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1A1411]"
-              >
-                →
-              </span>
+              {submitting ? 'Mengirim pesanan...' : 'Kirim Pesanan Sekarang'}
             </button>
           </form>
         </div>
@@ -780,20 +776,20 @@ export function StorefrontClient({
           {/* Persistent fixed headbar on landing page */}
           <header
             className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
-              scrolled
+              scrolled || mobileMenuOpen
                 ? 'border-b border-[#E8E2DC] bg-white/95 text-[#1A1411] shadow-[0_4px_20px_rgba(26,20,17,0.06)] backdrop-blur-md'
                 : 'border-b border-transparent bg-transparent text-white'
             }`}
           >
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
               <Link
                 href="/"
-                className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-base font-medium tracking-tight"
               >
                 <span
                   aria-hidden="true"
                   className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
-                    scrolled ? 'bg-[#9A4D18]' : 'bg-white'
+                    scrolled || mobileMenuOpen ? 'bg-[#9A4D18]' : 'bg-white'
                   }`}
                 />
                 <span>Kedai Seduh</span>
@@ -801,16 +797,16 @@ export function StorefrontClient({
 
               <nav
                 aria-label="Navigasi utama"
-                className={`flex flex-wrap items-center gap-1 rounded-full border px-2 py-1 transition-colors ${
-                  scrolled
+                className={`hidden items-center gap-1 rounded-full border px-2 py-1 transition-colors md:flex ${
+                  scrolled || mobileMenuOpen
                     ? 'border-[#E8E2DC] bg-[#F7F5F2]'
                     : 'border-white/25 bg-black/20 backdrop-blur-sm'
                 }`}
               >
                 <Link
                   href="/katalog"
-                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                    scrolled
+                  className={`inline-flex min-h-[40px] items-center justify-center rounded-full px-3.5 text-sm font-medium transition-colors ${
+                    scrolled || mobileMenuOpen
                       ? 'text-[#1A1411] hover:bg-white'
                       : 'text-white/95 hover:bg-white/15'
                   }`}
@@ -819,8 +815,8 @@ export function StorefrontClient({
                 </Link>
                 <Link
                   href="/tentang"
-                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                    scrolled
+                  className={`inline-flex min-h-[40px] items-center justify-center rounded-full px-3.5 text-sm font-medium transition-colors ${
+                    scrolled || mobileMenuOpen
                       ? 'text-[#1A1411] hover:bg-white'
                       : 'text-white/95 hover:bg-white/15'
                   }`}
@@ -829,8 +825,8 @@ export function StorefrontClient({
                 </Link>
                 <Link
                   href="/cek-pesanan"
-                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                    scrolled
+                  className={`inline-flex min-h-[40px] items-center justify-center rounded-full px-3.5 text-sm font-medium transition-colors ${
+                    scrolled || mobileMenuOpen
                       ? 'text-[#1A1411] hover:bg-white'
                       : 'text-white/95 hover:bg-white/15'
                   }`}
@@ -839,14 +835,14 @@ export function StorefrontClient({
                 </Link>
               </nav>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {totalItems > 0 ? (
                   <button
                     type="button"
                     onClick={() => setCheckoutModalOpen(true)}
                     aria-label={`Buka keranjang (${totalItems} item)`}
                     className={`relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border bg-transparent transition-colors ${
-                      scrolled
+                      scrolled || mobileMenuOpen
                         ? 'border-[#1A1411]/35 text-[#1A1411] hover:bg-[#1A1411]/5'
                         : 'border-white/50 text-white hover:bg-white/15'
                     }`}
@@ -873,14 +869,13 @@ export function StorefrontClient({
                 ) : (
                   <a
                     href="#koleksi"
-                    className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-full border bg-transparent px-4 text-xs font-semibold transition-colors sm:text-sm ${
-                      scrolled
+                    className={`inline-flex min-h-[44px] items-center justify-center rounded-full border bg-transparent px-4 text-xs font-semibold transition-colors sm:px-5 sm:text-sm ${
+                      scrolled || mobileMenuOpen
                         ? 'border-[#1A1411]/35 text-[#1A1411] hover:bg-[#1A1411]/5'
                         : 'border-white/50 text-white hover:bg-white/15'
                     }`}
                   >
-                    <span>Pesan</span>
-                    <span aria-hidden="true">→</span>
+                    Pesan
                   </a>
                 )}
 
@@ -889,7 +884,7 @@ export function StorefrontClient({
                   aria-label="Masuk akun / Panel Admin"
                   title="Masuk akun / Panel Admin"
                   className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border bg-transparent transition-colors ${
-                    scrolled
+                    scrolled || mobileMenuOpen
                       ? 'border-[#1A1411]/30 text-[#1A1411] hover:bg-[#1A1411]/5'
                       : 'border-white/50 text-white hover:bg-white/15'
                   }`}
@@ -909,8 +904,53 @@ export function StorefrontClient({
                     <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
                   </svg>
                 </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  aria-expanded={mobileMenuOpen}
+                  aria-label="Buka menu navigasi"
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-full border bg-transparent px-3.5 text-xs font-semibold transition-colors md:hidden ${
+                    scrolled || mobileMenuOpen
+                      ? 'border-[#1A1411]/30 text-[#1A1411] hover:bg-[#1A1411]/5'
+                      : 'border-white/50 text-white hover:bg-white/15'
+                  }`}
+                >
+                  {mobileMenuOpen ? 'Tutup' : 'Menu'}
+                </button>
               </div>
             </div>
+
+            {mobileMenuOpen && (
+              <nav
+                aria-label="Navigasi mobile"
+                className="border-t border-[#E8E2DC] bg-white px-4 py-3 md:hidden"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <Link
+                    href="/katalog"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#F7F5F2] px-4 text-sm font-medium text-[#1A1411] hover:bg-[#ECE5DE]"
+                  >
+                    Katalog
+                  </Link>
+                  <Link
+                    href="/tentang"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#F7F5F2] px-4 text-sm font-medium text-[#1A1411] hover:bg-[#ECE5DE]"
+                  >
+                    Tentang
+                  </Link>
+                  <Link
+                    href="/cek-pesanan"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#F7F5F2] px-4 text-sm font-medium text-[#1A1411] hover:bg-[#ECE5DE]"
+                  >
+                    Cek Pesanan
+                  </Link>
+                </div>
+              </nav>
+            )}
           </header>
 
           {/* SECTION 1: Full-bleed warm amber-espresso editorial hero with 3 rotating slides */}
@@ -930,36 +970,44 @@ export function StorefrontClient({
               className="absolute inset-0 bg-gradient-to-b from-[#E58A36]/75 via-[#7A3F18]/45 to-[#160F0B]/95"
             />
 
-            <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl flex-col justify-end px-4 pt-28 pb-10 sm:min-h-[680px] sm:px-8 sm:pt-32 sm:pb-14">
-              <div className="flex flex-col gap-10">
+            <div className="relative z-10 mx-auto flex min-h-[520px] max-w-6xl flex-col justify-end px-4 pt-24 pb-8 sm:min-h-[680px] sm:px-8 sm:pt-32 sm:pb-14">
+              <div className="flex flex-col gap-6 sm:gap-10">
                 <div
-                  className="hero-rise flex flex-col gap-2.5 sm:max-w-[230px]"
+                  className="hero-rise grid grid-cols-3 gap-2 sm:flex sm:max-w-[230px] sm:flex-col sm:gap-2.5"
                   style={{ animationDelay: '90ms' }}
                 >
-                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                    <p className="text-sm font-semibold text-white tabular-nums">
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-3 py-2 backdrop-blur-sm sm:px-4 sm:py-2.5">
+                    <p className="text-xs font-semibold text-white tabular-nums sm:text-sm">
                       {activeProducts.length} Varian
                     </p>
-                    <p className="text-[11px] text-white/85">Kopi & alat seduh aktif</p>
+                    <p className="text-[10px] text-white/85 sm:text-[11px]">
+                      Kopi &amp; alat aktif
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                    <p className="text-sm font-semibold text-white tabular-nums">
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-3 py-2 backdrop-blur-sm sm:px-4 sm:py-2.5">
+                    <p className="text-xs font-semibold text-white tabular-nums sm:text-sm">
                       {totalCatalogStock} Unit
                     </p>
-                    <p className="text-[11px] text-white/85">Stok siap kirim saat ini</p>
+                    <p className="text-[10px] text-white/85 sm:text-[11px]">
+                      Stok siap kirim
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                    <p className="text-sm font-semibold text-white">Tanpa Login</p>
-                    <p className="text-[11px] text-white/85">Pesan langsung & cek struk</p>
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-3 py-2 backdrop-blur-sm sm:px-4 sm:py-2.5">
+                    <p className="text-xs font-semibold text-white sm:text-sm">
+                      Tanpa Login
+                    </p>
+                    <p className="text-[10px] text-white/85 sm:text-[11px]">
+                      Pesan langsung
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <h1
-                    className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
+                    className="hero-rise text-3xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
                     style={{ animationDelay: '200ms' }}
                   >
-                    <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
+                    <span className="font-script-initial pr-1 text-5xl sm:text-8xl lg:text-[7.5rem]">
                       S
                     </span>
                     eduh Lebih Hangat
@@ -1146,10 +1194,9 @@ export function StorefrontClient({
             <button
               type="button"
               onClick={() => setCheckoutModalOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1A1411] px-5 text-xs font-semibold text-white hover:bg-[#3B2A20] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1411] px-5 text-xs font-semibold text-white hover:bg-[#3B2A20] sm:text-sm"
             >
-              <span>Selesaikan Pesanan</span>
-              <span aria-hidden="true">→</span>
+              Selesaikan Pesanan
             </button>
           </div>
         </div>

@@ -67,23 +67,17 @@ export default function CekPesananPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <button
                   type="submit"
-                  className="inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#1A1411] py-1.5 pr-1.5 pl-6 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#1A1411] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] sm:w-auto"
                 >
-                  <span>Lihat Struk Pesanan</span>
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1A1411]"
-                  >
-                    →
-                  </span>
+                  Lihat Struk Pesanan
                 </button>
 
                 <Link
                   href="/katalog"
-                  className="inline-flex min-h-[48px] items-center rounded-full border border-[#CFC6BD] bg-white px-5 text-sm font-medium text-[#1A1411] hover:bg-[#F7F5F2]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#CFC6BD] bg-white px-5 text-sm font-medium text-[#1A1411] hover:bg-[#F7F5F2] sm:w-auto"
                 >
                   Kembali ke Katalog
                 </Link>

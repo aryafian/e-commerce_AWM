@@ -35,6 +35,42 @@ const SHOWCASE_SLIDES = [
   },
 ];
 
+function EyeIcon({ open }: { open: boolean }) {
+  return open ? (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94" />
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.49" />
+      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  ) : (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState<AuthTab>('login');
@@ -200,14 +236,14 @@ export default function AdminLoginPage() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
         <div className="grid w-full grid-cols-1 overflow-hidden rounded-[28px] border border-[#E8E2DC] bg-white p-3 shadow-[0_12px_40px_rgba(26,20,17,0.06)] lg:grid-cols-2 lg:gap-3">
           {/* Left column: segmented mode pill + centered form */}
-          <div className="flex flex-col justify-between px-4 py-8 sm:px-10 sm:py-10">
+          <div className="flex flex-col justify-between px-3 py-6 sm:px-10 sm:py-10">
             <div className="mx-auto w-full max-w-sm">
               {/* Top segmented pill switcher */}
-              <div className="mb-7 flex justify-center">
+              <div className="mb-6 flex justify-center sm:mb-7">
                 <div
                   role="tablist"
                   aria-label="Pilih mode akses"
-                  className="inline-flex rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] p-1"
+                  className="grid w-full grid-cols-3 rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] p-1 sm:inline-flex sm:w-auto"
                 >
                   <button
                     type="button"
@@ -217,7 +253,7 @@ export default function AdminLoginPage() {
                       setTab('login');
                       setError(null);
                     }}
-                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3.5 ${
                       tab === 'login'
                         ? 'bg-white text-[#1A1411] shadow-xs'
                         : 'text-[#635B55] hover:text-[#1A1411]'
@@ -234,7 +270,7 @@ export default function AdminLoginPage() {
                       setRegError(null);
                       setRegSuccess(null);
                     }}
-                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3.5 ${
                       tab === 'register'
                         ? 'bg-white text-[#1A1411] shadow-xs'
                         : 'text-[#635B55] hover:text-[#1A1411]'
@@ -250,7 +286,7 @@ export default function AdminLoginPage() {
                       setTab('lookup');
                       setLookupError(null);
                     }}
-                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3.5 ${
                       tab === 'lookup'
                         ? 'bg-white text-[#1A1411] shadow-xs'
                         : 'text-[#635B55] hover:text-[#1A1411]'
@@ -320,9 +356,9 @@ export default function AdminLoginPage() {
                               ? 'Sembunyikan kata sandi'
                               : 'Tampilkan kata sandi'
                           }
-                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-xs font-medium text-[#635B55] hover:text-[#1A1411]"
+                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-[#635B55] hover:text-[#1A1411]"
                         >
-                          {showPassword ? 'Tutup' : 'Lihat'}
+                          <EyeIcon open={showPassword} />
                         </button>
                       </div>
                     </div>
@@ -424,9 +460,9 @@ export default function AdminLoginPage() {
                               ? 'Sembunyikan kata sandi'
                               : 'Tampilkan kata sandi'
                           }
-                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-xs font-medium text-[#635B55] hover:text-[#1A1411]"
+                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-[#635B55] hover:text-[#1A1411]"
                         >
-                          {showRegPassword ? 'Tutup' : 'Lihat'}
+                          <EyeIcon open={showRegPassword} />
                         </button>
                       </div>
                     </div>
@@ -577,7 +613,7 @@ export default function AdminLoginPage() {
           </div>
 
           {/* Right column: editorial coffee visual + frosted overlay card with slide arrows */}
-          <div className="relative min-h-[380px] overflow-hidden rounded-[22px] bg-[#22160F] lg:min-h-[580px]">
+          <div className="relative hidden min-h-[380px] overflow-hidden rounded-[22px] bg-[#22160F] lg:block lg:min-h-[580px]">
             {SHOWCASE_SLIDES.map((slide, idx) => (
               <img
                 key={slide.image}
