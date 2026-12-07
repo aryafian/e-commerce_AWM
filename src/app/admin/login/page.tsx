@@ -125,14 +125,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      const { data: adminRow } = await supabase
-        .from('admin_users')
-        .select('user_id')
-        .eq('user_id', data.user.id)
-        .maybeSingle();
-
-      // Admins go to /admin; customer accounts go to /katalog.
-      router.push(adminRow ? '/admin' : '/katalog');
+      router.push('/');
       router.refresh();
     } catch {
       setError('Terjadi gangguan jaringan saat masuk. Silakan coba lagi.');
@@ -193,7 +186,7 @@ export default function AdminLoginPage() {
       }
 
       if (data.session) {
-        router.push('/katalog');
+        router.push('/');
         router.refresh();
         return;
       }

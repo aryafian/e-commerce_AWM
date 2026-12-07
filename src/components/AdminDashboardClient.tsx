@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -86,7 +86,6 @@ export function AdminDashboardClient({
   serverNowIso,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [section, setSection] = useState<AdminSection>('dashboard');
   const [dateRange, setDateRange] = useState<DateRange>('30d');
@@ -392,49 +391,6 @@ export function AdminDashboardClient({
     }
   }
 
-  function handleExportCsv() {
-    const headers = [
-      'Kode Pesanan',
-      'Waktu',
-      'Nama Pemesan',
-      'Nomor HP',
-      'Status',
-      'Jumlah Item',
-      'Total (IDR)',
-      'Produk',
-    ];
-
-    const rows = filteredOrders.map((order) => {
-      const itemsText = (order.order_items ?? [])
-        .map((i) => `${i.product_name} (${i.quantity})`)
-        .join('; ');
-      return [
-        order.code,
-        formatDateTime(order.created_at),
-        order.customer_name,
-        order.customer_phone,
-        ORDER_STATUS_LABELS[order.status],
-        String(order.total_items),
-        String(order.total_amount),
-        itemsText,
-      ]
-        .map((cell) => {
-          const safe = /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
-          return `"${safe.replace(/"/g, '""')}"`;
-        })
-        .join(',');
-    });
-
-    const csv = `\uFEFF${[headers.join(','), ...rows].join('\n')}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `transaksi-kedai-seduh-${getJakartaDateKey(serverNowIso)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   async function handleLogout() {
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();
@@ -460,9 +416,23 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="min-h-[40px] rounded-lg px-2.5 text-xs font-medium text-[#606878] hover:bg-[#F5F6FA] lg:hidden"
+              aria-label="Tutup menu navigasi"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#635B55] hover:bg-[#F7F5F2] hover:text-[#1A1411] lg:hidden"
             >
-              Tutup
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           </div>
 
@@ -539,18 +509,10 @@ export function AdminDashboardClient({
               <div className="space-y-1">
                 <Link
                   href="/"
-                  className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-[#606878] transition-colors hover:bg-[#F5F6FA] hover:text-[#1E2433]"
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-[#635B55] transition-colors hover:bg-[#F7F5F2] hover:text-[#1A1411]"
                 >
                   <span>Lihat Toko</span>
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  disabled={filteredOrders.length === 0}
-                  className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-[#606878] transition-colors hover:bg-[#F5F6FA] hover:text-[#1E2433] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span>Ekspor CSV</span>
-                </button>
               </div>
             </div>
           </nav>
@@ -783,7 +745,6 @@ export function AdminDashboardClient({
               Cari kode atau nama pemesan
             </label>
             <input
-              ref={searchInputRef}
               id="admin-order-search"
               type="search"
               value={search}
@@ -1158,9 +1119,24 @@ export function AdminDashboardClient({
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(true)}
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] px-3 text-xs font-semibold text-[#1A1411] lg:hidden"
+                  aria-label="Buka menu navigasi"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411] hover:bg-[#ECE5DE] lg:hidden"
                 >
-                  Menu
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="18" x2="20" y2="18" />
+                  </svg>
                 </button>
                 <h1 className="text-base font-semibold text-[#1A1411] sm:text-lg">
                   {SECTION_TITLES[section]}
@@ -1178,7 +1154,7 @@ export function AdminDashboardClient({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {/* Segmented period switcher (7d | 30d | 90d | Semua) */}
               <div
                 role="group"
@@ -1203,31 +1179,6 @@ export function AdminDashboardClient({
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (section !== 'dashboard' && section !== 'orders') {
-                      setSection('orders');
-                    }
-                    setTimeout(() => searchInputRef.current?.focus(), 50);
-                  }}
-                  aria-label="Cari pesanan"
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#F7F5F2] px-3.5 text-xs font-semibold text-[#1A1411] hover:bg-[#ECE5DE]"
-                >
-                  Cari
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  disabled={filteredOrders.length === 0}
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#1A1411] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Ekspor CSV
-                </button>
               </div>
             </div>
           </div>
