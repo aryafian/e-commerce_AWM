@@ -208,7 +208,7 @@ begin
 
   loop
     v_code := 'KS-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-'
-      || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+      || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
     exit when not exists (select 1 from public.orders where code = v_code);
   end loop;
 
@@ -251,7 +251,7 @@ as $$
     'status', o.status,
     'customer_name', o.customer_name,
     'customer_phone', regexp_replace(o.customer_phone, '^(.{4}).*(.{3})$', '\1****\2'),
-    'shipping_address', o.shipping_address,
+    'shipping_address', regexp_replace(o.shipping_address, '^(.{6}).*(.{6})$', '\1***\2'),
     'note', o.note,
     'total_items', o.total_items,
     'total_amount', o.total_amount,

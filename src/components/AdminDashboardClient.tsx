@@ -284,7 +284,7 @@ export function AdminDashboardClient({
       'Produk',
     ];
 
-    const rows = filteredOrders.map((order) => {
+  const rows = filteredOrders.map((order) => {
       const itemsText = (order.order_items ?? [])
         .map((i) => `${i.product_name} (${i.quantity})`)
         .join('; ');
@@ -298,7 +298,11 @@ export function AdminDashboardClient({
         String(order.total_amount),
         itemsText,
       ]
-        .map((cell) => `"${cell.replace(/"/g, '""')}"`)
+        .map((cell) => {
+          // Neutralize spreadsheet formula triggers (=, +, -, @, tab, CR) on untrusted guest input.
+          const safe = /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
+          return `"${safe.replace(/"/g, '""')}"`;
+        })
         .join(',');
     });
 
