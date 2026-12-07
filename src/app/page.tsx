@@ -1,10 +1,12 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { StoreHeader } from '@/components/StoreHeader';
 import { StorefrontClient } from '@/components/StorefrontClient';
 import { createServerSupabase } from '@/lib/supabase/server';
 import type { Product } from '@/lib/types';
 
 async function StorefrontLoader() {
+  await connection();
   const supabase = await createServerSupabase();
 
   if (!supabase) {

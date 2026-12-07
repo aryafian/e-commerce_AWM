@@ -26,6 +26,7 @@ import type { Order, OrderStatus } from '@/lib/types';
 interface AdminDashboardClientProps {
   initialOrders: Order[];
   adminEmail: string;
+  serverNowIso: string;
 }
 
 type StatusFilter = 'semua' | OrderStatus;
@@ -59,6 +60,7 @@ function getJakartaDateKey(iso: string): string {
 export function AdminDashboardClient({
   initialOrders,
   adminEmail,
+  serverNowIso,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -150,7 +152,7 @@ export function AdminDashboardClient({
   }, []);
 
   const summary = useMemo(() => {
-    const todayKey = getJakartaDateKey(new Date().toISOString());
+    const todayKey = getJakartaDateKey(serverNowIso);
     let pendingCount = 0;
     let todayRevenue = 0;
     let todayOrders = 0;
@@ -178,11 +180,11 @@ export function AdminDashboardClient({
       totalRevenue,
       totalUnits,
     };
-  }, [orders]);
+  }, [orders, serverNowIso]);
 
   const dailySalesData = useMemo(() => {
     const days: { key: string; label: string; revenue: number; count: number }[] = [];
-    const now = new Date();
+    const now = new Date(serverNowIso);
 
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now);
@@ -209,7 +211,7 @@ export function AdminDashboardClient({
     }
 
     return days;
-  }, [orders]);
+  }, [orders, serverNowIso]);
 
   const topProducts = useMemo(() => {
     const totals = new Map<string, { name: string; qty: number; revenue: number }>();

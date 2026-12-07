@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { StoreHeader } from '@/components/StoreHeader';
 import { OrderReceiptClient } from '@/components/OrderReceiptClient';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -9,6 +10,7 @@ async function ReceiptLoader({
 }: {
   params: Promise<{ code: string }>;
 }) {
+  await connection();
   const { code } = await params;
   const decodedCode = decodeURIComponent(code).trim().toUpperCase();
   const supabase = await createServerSupabase();

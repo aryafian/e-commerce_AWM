@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { AdminDashboardClient } from '@/components/AdminDashboardClient';
@@ -6,6 +7,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import type { Order } from '@/lib/types';
 
 async function AdminLoader() {
+  await connection();
   const supabase = await createServerSupabase();
   if (!supabase) {
     redirect('/admin/login');
@@ -77,6 +79,7 @@ async function AdminLoader() {
     <AdminDashboardClient
       initialOrders={(orders ?? []) as Order[]}
       adminEmail={user.email ?? 'Admin'}
+      serverNowIso={new Date().toISOString()}
     />
   );
 }
