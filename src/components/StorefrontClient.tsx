@@ -368,20 +368,20 @@ export function StorefrontClient({
 
     return (
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {displayedProducts.map((product, index) => {
+        {displayedProducts.map((product) => {
           const qty = quantities[product.id] ?? 0;
           const outOfStock = product.stock === 0;
-          const isFeaturedCard = qty > 0 || (totalItems === 0 && index === 1);
+          const isSelected = qty > 0;
 
           return (
             <article
               key={product.id}
-              className={`flex flex-col justify-between overflow-hidden rounded-[22px] border p-4 transition-colors ${
-                isFeaturedCard
+              className={`group flex flex-col justify-between overflow-hidden rounded-[22px] border p-4 transition-all duration-200 ${
+                isSelected
                   ? 'border-[#5E493A] bg-gradient-to-b from-[#BFB09E] via-[#8A7360] to-[#4E3C2F] text-white'
-                  : mode === 'catalog'
-                    ? 'border-[#E8E2DC] bg-white text-[#1A1411]'
-                    : 'border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411]'
+                  : `${
+                      mode === 'catalog' ? 'bg-white' : 'bg-[#F7F5F2]'
+                    } border-[#E8E2DC] text-[#1A1411] hover:border-[#5E493A] hover:bg-gradient-to-b hover:from-[#BFB09E] hover:via-[#8A7360] hover:to-[#4E3C2F] hover:text-white focus-within:border-[#5E493A] focus-within:bg-gradient-to-b focus-within:from-[#BFB09E] focus-within:via-[#8A7360] focus-within:to-[#4E3C2F] focus-within:text-white`
               }`}
             >
               <div>
@@ -396,8 +396,10 @@ export function StorefrontClient({
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-sm font-semibold leading-snug">{product.name}</h3>
                   <span
-                    className={`shrink-0 text-[10px] font-medium uppercase ${
-                      isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                    className={`shrink-0 text-[10px] font-medium uppercase transition-colors ${
+                      isSelected
+                        ? 'text-white/85'
+                        : 'text-[#635B55] group-hover:text-white/85 group-focus-within:text-white/85'
                     }`}
                   >
                     {CATEGORY_LABELS[product.category]}
@@ -405,8 +407,10 @@ export function StorefrontClient({
                 </div>
 
                 <p
-                  className={`mt-1 line-clamp-2 text-xs ${
-                    isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                  className={`mt-1 line-clamp-2 text-xs transition-colors ${
+                    isSelected
+                      ? 'text-white/85'
+                      : 'text-[#635B55] group-hover:text-white/85 group-focus-within:text-white/85'
                   }`}
                 >
                   {product.description}
@@ -419,8 +423,10 @@ export function StorefrontClient({
                     {formatRupiah(product.price)}
                   </p>
                   <p
-                    className={`text-[11px] tabular-nums ${
-                      isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                    className={`text-[11px] tabular-nums transition-colors ${
+                      isSelected
+                        ? 'text-white/85'
+                        : 'text-[#635B55] group-hover:text-white/85 group-focus-within:text-white/85'
                     }`}
                   >
                     {outOfStock ? 'Stok habis' : `Stok ${product.stock}`}
@@ -432,11 +438,7 @@ export function StorefrontClient({
                     type="button"
                     disabled={outOfStock}
                     onClick={() => setItemQty(product, 1)}
-                    className={`min-h-[44px] rounded-full px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                      isFeaturedCard
-                        ? 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
-                        : 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
-                    }`}
+                    className="min-h-[44px] rounded-full bg-[#1A1411] px-4 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] group-hover:bg-white group-hover:text-[#1A1411] group-focus-within:bg-white group-focus-within:text-[#1A1411] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {outOfStock ? 'Habis' : '+ Tambah'}
                   </button>
@@ -717,18 +719,18 @@ export function StorefrontClient({
               </div>
             )}
 
-            <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="mb-8 flex flex-col justify-between gap-6 xl:flex-row xl:items-end">
               <div>
                 <h1 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl">
                   <span className="font-script-initial pr-1 text-5xl sm:text-6xl">K</span>
                   atalog Lengkap
                 </h1>
-                <p className="mt-2 max-w-lg text-sm text-[#635B55]">
+                <p className="mt-2 max-w-md text-sm text-[#635B55]">
                   Semua varian biji kopi nusantara, drip bag praktis, dan alat seduh manual. Pilih beberapa produk sekaligus lalu kirim pesanan tanpa akun.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 {CATEGORY_OPTIONS.map((opt) => {
                   const active = category === opt.value;
                   return (
@@ -737,7 +739,7 @@ export function StorefrontClient({
                       type="button"
                       onClick={() => setCategory(opt.value)}
                       aria-pressed={active}
-                      className={`min-h-[40px] rounded-full border px-4 text-xs font-medium transition-colors ${
+                      className={`min-h-[40px] shrink-0 rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors ${
                         active
                           ? 'border-[#1A1411] bg-[#1A1411] text-white'
                           : 'border-[#CFC6BD] bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
@@ -757,7 +759,7 @@ export function StorefrontClient({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Cari kopi atau alat..."
-                  className="min-h-[40px] w-full rounded-full border border-[#CFC6BD] bg-white px-4 text-xs text-[#1A1411] placeholder:text-[#635B55] sm:w-52"
+                  className="min-h-[40px] w-full min-w-0 rounded-full border border-[#CFC6BD] bg-white px-4 text-xs text-[#1A1411] placeholder:text-[#635B55] sm:w-44 lg:w-48"
                 />
               </div>
             </div>
