@@ -41,7 +41,7 @@ export default function TentangPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
                   href="/katalog"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#1A1411] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20] sm:w-auto"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-6 text-sm font-medium text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] sm:w-auto"
                 >
                   Jelajahi Katalog
                 </Link>

@@ -359,7 +359,7 @@ export function StorefrontClient({
                 setCategory('semua');
                 setQuery('');
               }}
-              className="mt-4 min-h-[44px] rounded-full bg-[#1A1411] px-5 text-xs font-medium text-white hover:bg-[#3B2A20]"
+              className="mt-4 min-h-[44px] rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-5 text-xs font-medium text-white transition-all hover:from-[#5E493A] hover:to-[#3E2F24]"
             >
               Tampilkan Semua
             </button>
@@ -440,7 +440,7 @@ export function StorefrontClient({
                     type="button"
                     disabled={outOfStock}
                     onClick={() => setItemQty(product, 1)}
-                    className="min-h-[44px] rounded-full bg-[#1A1411] px-4 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] group-hover:bg-white group-hover:text-[#1A1411] group-focus-within:bg-white group-focus-within:text-[#1A1411] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-[44px] rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-4 text-xs font-medium text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] group-hover:bg-none group-hover:bg-white group-hover:text-[#1A1411] group-focus-within:bg-none group-focus-within:bg-white group-focus-within:text-[#1A1411] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {outOfStock ? 'Habis' : '+ Tambah'}
                   </button>
@@ -681,7 +681,7 @@ export function StorefrontClient({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#1A1411] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-6 text-sm font-medium text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? 'Mengirim pesanan...' : 'Kirim Pesanan Sekarang'}
             </button>
@@ -737,7 +737,7 @@ export function StorefrontClient({
                       aria-pressed={active}
                       className={`min-h-[40px] shrink-0 rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors ${
                         active
-                          ? 'border-[#1A1411] bg-[#1A1411] text-white'
+                          ? 'border-[#5E493A] bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] text-white'
                           : 'border-[#CFC6BD] bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
                       }`}
                     >
@@ -1104,7 +1104,7 @@ export function StorefrontClient({
                   <div className="mt-7 flex flex-wrap gap-3">
                     <Link
                       href="/tentang"
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1411] px-6 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] sm:text-sm"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-6 text-xs font-medium text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] sm:text-sm"
                     >
                       Tentang Kedai Seduh
                     </Link>
@@ -1197,7 +1197,7 @@ export function StorefrontClient({
             <button
               type="button"
               onClick={() => setCheckoutModalOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1411] px-5 text-xs font-semibold text-white hover:bg-[#3B2A20] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-5 text-xs font-semibold text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] sm:text-sm"
             >
               Selesaikan Pesanan
             </button>

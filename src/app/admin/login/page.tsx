@@ -368,7 +368,7 @@ export default function AdminLoginPage() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="min-h-[48px] w-full rounded-xl bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-4 text-sm font-semibold text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loading ? 'Memeriksa akun...' : 'Masuk'}
                     </button>
@@ -499,7 +499,7 @@ export default function AdminLoginPage() {
                     <button
                       type="submit"
                       disabled={regLoading}
-                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="min-h-[48px] w-full rounded-xl bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-4 text-sm font-semibold text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {regLoading ? 'Mendaftarkan akun...' : 'Daftar Akun'}
                     </button>
@@ -551,7 +551,7 @@ export default function AdminLoginPage() {
 
                     <button
                       type="submit"
-                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20]"
+                      className="min-h-[48px] w-full rounded-xl bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] px-4 text-sm font-semibold text-white transition-colors hover:from-[#5E493A] hover:to-[#3E2F24]"
                     >
                       Lihat Status Pesanan
                     </button>

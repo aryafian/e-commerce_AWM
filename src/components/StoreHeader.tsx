@@ -43,7 +43,9 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
   function linkClass(href: string) {
     const active = activePath === href;
     return `inline-flex min-h-[40px] items-center justify-center rounded-full px-3.5 text-sm font-medium transition-colors ${
-      active ? 'bg-[#1A1411] text-white' : 'text-[#1A1411] hover:bg-white'
+      active
+        ? 'bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] text-white'
+        : 'text-[#1A1411] hover:bg-white'
     }`;
   }
 
@@ -142,7 +144,7 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
             title="Masuk akun / Panel Admin"
             className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors ${
               activePath === '/admin'
-                ? 'border-[#1A1411] bg-[#1A1411] text-white'
+                ? 'border-[#5E493A] bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] text-white'
                 : 'border-[#1A1411]/30 bg-transparent text-[#1A1411] hover:bg-[#1A1411]/5'
             }`}
           >
@@ -190,7 +192,7 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-[#1A1411] text-white'
+                      ? 'bg-gradient-to-b from-[#6B5443] to-[#4E3C2F] text-white'
                       : 'bg-[#F7F5F2] text-[#1A1411] hover:bg-[#ECE5DE]'
                   }`}
                 >
