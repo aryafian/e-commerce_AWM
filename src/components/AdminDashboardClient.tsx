@@ -445,8 +445,8 @@ export function AdminDashboardClient({
   function navButtonClass(active: boolean) {
     return `flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
       active
-        ? 'bg-[#FAF0FD] text-[#A21CAF]'
-        : 'text-[#606878] hover:bg-[#F5F6FA] hover:text-[#1E2433]'
+        ? 'bg-[#FAF2EA] text-[#9A4D18]'
+        : 'text-[#635B55] hover:bg-[#F7F5F2] hover:text-[#1A1411]'
     }`;
   }
 
@@ -495,7 +495,7 @@ export function AdminDashboardClient({
                 >
                   <span>Orders</span>
                   {summary.pendingCount > 0 && (
-                    <span className="ml-auto rounded-full bg-[#B526C9] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                    <span className="ml-auto rounded-full bg-[#9A4D18] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
                       {summary.pendingCount}
                     </span>
                   )}
@@ -558,25 +558,25 @@ export function AdminDashboardClient({
         </div>
 
         {/* Bottom admin profile block matching the reference sidebar */}
-        <div className="mt-6 border-t border-[#ECEEF4] pt-4">
+        <div className="mt-6 border-t border-[#E8E2DC] pt-4">
           <div className="flex items-center gap-3 px-1">
             <div
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FAF0FD] text-xs font-bold text-[#A21CAF]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FAF2EA] text-xs font-bold text-[#9A4D18]"
             >
               {getInitials(adminEmail)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[#1E2433]">
+              <p className="truncate text-sm font-semibold text-[#1A1411]">
                 {adminEmail}
               </p>
-              <p className="text-xs text-[#606878]">Store Admin</p>
+              <p className="text-xs text-[#635B55]">Store Admin</p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-3 min-h-[40px] w-full rounded-xl border border-[#ECEEF4] bg-[#F5F6FA] px-3 text-xs font-semibold text-[#1E2433] transition-colors hover:bg-[#ECEEF4]"
+            className="mt-3 min-h-[40px] w-full rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] px-3 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#ECE5DE]"
           >
             Keluar Akun
           </button>
@@ -599,7 +599,7 @@ export function AdminDashboardClient({
           <p className="text-xs font-medium text-[#606878]">Pesanan Perlu Diproses</p>
           <p
             className={`mt-2 text-3xl font-bold tabular-nums ${
-              summary.pendingCount > 0 ? 'text-[#A21CAF]' : 'text-[#1E2433]'
+              summary.pendingCount > 0 ? 'text-[#9A4D18]' : 'text-[#1A1411]'
             }`}
           >
             {summary.pendingCount}
@@ -689,7 +689,7 @@ export function AdminDashboardClient({
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="revenue" fill="#B526C9" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="revenue" fill="#9A4D18" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -721,9 +721,9 @@ export function AdminDashboardClient({
                         {item.qty} unit
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#FAF0FD]">
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#FAF2EA]">
                       <div
-                        className="h-full rounded-full bg-[#B526C9]"
+                        className="h-full rounded-full bg-[#9A4D18]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -772,8 +772,8 @@ export function AdminDashboardClient({
                     aria-pressed={active}
                     className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
                       active
-                        ? 'bg-[#B526C9] text-white'
-                        : 'bg-[#F5F6FA] text-[#606878] hover:bg-[#ECEEF4] hover:text-[#1E2433]'
+                        ? 'bg-[#9A4D18] text-white'
+                        : 'bg-[#F7F5F2] text-[#635B55] hover:bg-[#ECE5DE] hover:text-[#1A1411]'
                     }`}
                   >
                     {f.label}
@@ -833,7 +833,7 @@ export function AdminDashboardClient({
                       <td className="py-3.5 pr-4 align-top">
                         <Link
                           href={`/pesanan/${encodeURIComponent(order.code)}`}
-                          className="font-semibold text-[#1E2433] underline-offset-2 hover:text-[#A21CAF] hover:underline tabular-nums"
+                          className="font-semibold text-[#1A1411] underline-offset-2 hover:text-[#9A4D18] hover:underline tabular-nums"
                         >
                           {order.code}
                         </Link>
@@ -883,7 +883,7 @@ export function AdminDashboardClient({
                               type="button"
                               disabled={updatingId === order.id}
                               onClick={() => handleStatusChange(order.id, 'diproses')}
-                              className="min-h-[40px] rounded-full bg-[#B526C9] px-3.5 text-xs font-semibold text-white hover:bg-[#A21CAF] disabled:opacity-50"
+                              className="min-h-[40px] rounded-full bg-[#9A4D18] px-3.5 text-xs font-semibold text-white hover:bg-[#7F3E12] disabled:opacity-50"
                             >
                               Proses
                             </button>
@@ -950,7 +950,7 @@ export function AdminDashboardClient({
                     <div>
                       <Link
                         href={`/pesanan/${encodeURIComponent(order.code)}`}
-                        className="text-sm font-bold text-[#1E2433] hover:text-[#A21CAF] tabular-nums"
+                        className="text-sm font-bold text-[#1A1411] hover:text-[#9A4D18] tabular-nums"
                       >
                         {order.code}
                       </Link>
@@ -989,7 +989,7 @@ export function AdminDashboardClient({
                           type="button"
                           disabled={updatingId === order.id}
                           onClick={() => handleStatusChange(order.id, 'diproses')}
-                          className="min-h-[44px] rounded-full bg-[#B526C9] px-4 text-xs font-semibold text-white"
+                          className="min-h-[44px] rounded-full bg-[#9A4D18] px-4 text-xs font-semibold text-white"
                         >
                           Proses
                         </button>
@@ -1114,7 +1114,7 @@ export function AdminDashboardClient({
                   className={`min-h-[44px] rounded-full px-4 text-xs font-semibold transition-colors disabled:opacity-50 ${
                     product.is_active
                       ? 'border border-[#E2E5EE] bg-white text-[#1E2433] hover:bg-[#F5F6FA]'
-                      : 'bg-[#B526C9] text-white hover:bg-[#A21CAF]'
+                      : 'bg-[#9A4D18] text-white hover:bg-[#7F3E12]'
                   }`}
                 >
                   {product.is_active ? 'Sembunyikan' : 'Aktifkan'}
@@ -1128,9 +1128,9 @@ export function AdminDashboardClient({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F5F6FA] text-[#1E2433]">
+    <div className="flex min-h-screen bg-[#F7F5F2] text-[#1A1411]">
       {/* Persistent desktop left sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-[#ECEEF4] bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
+      <aside className="hidden w-60 shrink-0 border-r border-[#E8E2DC] bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
         {renderSidebarContent()}
       </aside>
 
@@ -1155,8 +1155,8 @@ export function AdminDashboardClient({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky topbar matching the reference screenshot */}
-        <header className="sticky top-0 z-30 border-b border-[#ECEEF4] bg-white/95 backdrop-blur-md">
+        {/* Sticky topbar harmonized with the warm espresso-amber landing theme */}
+        <header className="sticky top-0 z-30 border-b border-[#E8E2DC] bg-white/95 backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
               <button
@@ -1186,7 +1186,7 @@ export function AdminDashboardClient({
               <div
                 role="group"
                 aria-label="Rentang waktu"
-                className="inline-flex items-center rounded-full bg-[#F3F4F8] p-1"
+                className="inline-flex items-center rounded-full bg-[#F7F5F2] p-1"
               >
                 {DATE_RANGES.map((r) => {
                   const active = dateRange === r.value;
@@ -1198,8 +1198,8 @@ export function AdminDashboardClient({
                       aria-pressed={active}
                       className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#B526C9] text-white'
-                          : 'text-[#606878] hover:text-[#1E2433]'
+                          ? 'bg-[#9A4D18] text-white'
+                          : 'text-[#635B55] hover:text-[#1A1411]'
                       }`}
                     >
                       {r.label}
@@ -1217,7 +1217,7 @@ export function AdminDashboardClient({
                   setTimeout(() => searchInputRef.current?.focus(), 50);
                 }}
                 aria-label="Cari pesanan"
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#F3F4F8] px-3.5 text-xs font-semibold text-[#1E2433] hover:bg-[#E7E9F0]"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-[#F7F5F2] px-3.5 text-xs font-semibold text-[#1A1411] hover:bg-[#ECE5DE]"
               >
                 Cari
               </button>
@@ -1226,7 +1226,7 @@ export function AdminDashboardClient({
                 type="button"
                 onClick={handleExportCsv}
                 disabled={filteredOrders.length === 0}
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#B526C9] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#A21CAF] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Ekspor CSV
               </button>

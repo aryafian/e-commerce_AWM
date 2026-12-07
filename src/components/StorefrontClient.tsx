@@ -1,9 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Reveal } from './Reveal';
+import { StoreHeader } from './StoreHeader';
+import {
+  getCartSnapshot,
+  getServerCartSnapshot,
+  saveCartQuantities,
+  subscribeCart,
+} from '@/lib/cart-storage';
 import { CATEGORY_LABELS, formatRupiah } from '@/lib/format';
 import { getProductImage } from '@/lib/product-images';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -12,6 +25,7 @@ import type { Product, ProductCategory } from '@/lib/types';
 interface StorefrontClientProps {
   initialProducts: Product[];
   configError: string | null;
+  mode?: 'landing' | 'catalog';
 }
 
 type CategoryFilter = 'semua' | ProductCategory;
@@ -56,12 +70,18 @@ const CATEGORY_OPTIONS: { value: CategoryFilter; label: string }[] = [
 export function StorefrontClient({
   initialProducts,
   configError,
+  mode = 'landing',
 }: StorefrontClientProps) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [category, setCategory] = useState<CategoryFilter>('semua');
   const [query, setQuery] = useState('');
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const quantities = useSyncExternalStore(
+    subscribeCart,
+    getCartSnapshot,
+    getServerCartSnapshot
+  );
+
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
   const [lookupCode, setLookupCode] = useState('');
@@ -84,7 +104,7 @@ export function StorefrontClient({
     const supabase = createBrowserSupabase();
 
     const channel = supabase
-      .channel('storefront-products')
+      .channel(`storefront-products-${mode}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'products' },
@@ -112,16 +132,17 @@ export function StorefrontClient({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
+    if (mode !== 'landing') return;
     function onScroll() {
       setScrolled(window.scrollY > 40);
     }
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (!checkoutModalOpen && !lookupOpen) return;
@@ -150,7 +171,10 @@ export function StorefrontClient({
     [activeProducts]
   );
 
-  const filteredProducts = useMemo(() => {
+  const displayedProducts = useMemo(() => {
+    if (mode === 'landing') {
+      return activeProducts.slice(0, 4);
+    }
     const q = query.trim().toLowerCase();
     return activeProducts.filter((p) => {
       if (category !== 'semua' && p.category !== category) return false;
@@ -161,7 +185,7 @@ export function StorefrontClient({
         p.description.toLowerCase().includes(q)
       );
     });
-  }, [activeProducts, category, query]);
+  }, [activeProducts, mode, category, query]);
 
   const cartLines = useMemo(() => {
     return activeProducts
@@ -185,15 +209,13 @@ export function StorefrontClient({
 
   function setItemQty(product: Product, nextQty: number) {
     const clamped = Math.max(0, Math.min(nextQty, product.stock, 99));
-    setQuantities((prev) => {
-      const copy = { ...prev };
-      if (clamped === 0) {
-        delete copy[product.id];
-      } else {
-        copy[product.id] = clamped;
-      }
-      return copy;
-    });
+    const copy = { ...quantities };
+    if (clamped === 0) {
+      delete copy[product.id];
+    } else {
+      copy[product.id] = clamped;
+    }
+    saveCartQuantities(copy);
     setFieldErrors((prev) => ({ ...prev, cart: undefined }));
     setSubmitError(null);
   }
@@ -287,7 +309,7 @@ export function StorefrontClient({
         return;
       }
 
-      setQuantities({});
+      saveCartQuantities({});
       setCheckoutModalOpen(false);
       router.push(`/pesanan/${encodeURIComponent(orderCode as string)}`);
     } catch {
@@ -307,6 +329,138 @@ export function StorefrontClient({
     setLookupError('');
     setLookupOpen(false);
     router.push(`/pesanan/${encodeURIComponent(cleaned)}`);
+  }
+
+  function renderProductGrid() {
+    if (displayedProducts.length === 0) {
+      return (
+        <div className="rounded-[24px] border border-[#E8E2DC] bg-[#F7F5F2] p-10 text-center">
+          <p className="text-base font-medium text-[#1A1411]">
+            {activeProducts.length === 0
+              ? 'Belum ada produk aktif di katalog.'
+              : 'Tidak ada produk yang cocok dengan pencarian Anda.'}
+          </p>
+          {mode === 'catalog' && activeProducts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('semua');
+                setQuery('');
+              }}
+              className="mt-4 min-h-[44px] rounded-full bg-[#1A1411] px-5 text-xs font-medium text-white hover:bg-[#3B2A20]"
+            >
+              Tampilkan Semua
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {displayedProducts.map((product, index) => {
+          const qty = quantities[product.id] ?? 0;
+          const outOfStock = product.stock === 0;
+          const isFeaturedCard = qty > 0 || (totalItems === 0 && index === 1);
+
+          return (
+            <article
+              key={product.id}
+              className={`flex flex-col justify-between overflow-hidden rounded-[22px] border p-4 transition-colors ${
+                isFeaturedCard
+                  ? 'border-[#5E493A] bg-gradient-to-b from-[#BFB09E] via-[#8A7360] to-[#4E3C2F] text-white'
+                  : 'border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411]'
+              }`}
+            >
+              <div>
+                <div className="relative mb-4 overflow-hidden rounded-[16px] bg-white/80 aspect-[4/3]">
+                  <img
+                    src={getProductImage(product.slug, product.category)}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold leading-snug">{product.name}</h3>
+                  <span
+                    className={`shrink-0 text-[10px] font-medium uppercase ${
+                      isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                    }`}
+                  >
+                    {CATEGORY_LABELS[product.category]}
+                  </span>
+                </div>
+
+                <p
+                  className={`mt-1 line-clamp-2 text-xs ${
+                    isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                  }`}
+                >
+                  {product.description}
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-end justify-between gap-2 pt-2">
+                <div>
+                  <p className="text-sm font-semibold tabular-nums">
+                    {formatRupiah(product.price)}
+                  </p>
+                  <p
+                    className={`text-[11px] tabular-nums ${
+                      isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+                    }`}
+                  >
+                    {outOfStock ? 'Stok habis' : `Stok ${product.stock}`}
+                  </p>
+                </div>
+
+                {qty === 0 ? (
+                  <button
+                    type="button"
+                    disabled={outOfStock}
+                    onClick={() => setItemQty(product, 1)}
+                    className={`min-h-[44px] rounded-full px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isFeaturedCard
+                        ? 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
+                        : 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
+                    }`}
+                  >
+                    {outOfStock ? 'Habis' : '+ Tambah'}
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setItemQty(product, qty - 1)}
+                      aria-label={`Kurangi ${product.name}`}
+                      className="min-h-[44px] min-w-[44px] rounded-full bg-white text-sm font-bold text-[#1A1411] hover:bg-[#F7F5F2]"
+                    >
+                      -
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="min-w-[1.5rem] text-center text-sm font-semibold text-white tabular-nums"
+                    >
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={qty >= product.stock}
+                      onClick={() => setItemQty(product, qty + 1)}
+                      aria-label={`Tambah ${product.name}`}
+                      className="min-h-[44px] min-w-[44px] rounded-full bg-white text-sm font-bold text-[#1A1411] hover:bg-[#F7F5F2] disabled:opacity-50"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    );
   }
 
   function renderCheckoutForm(idPrefix: string, isModal: boolean) {
@@ -338,17 +492,17 @@ export function StorefrontClient({
           <div>
             {cartLines.length === 0 ? (
               <div className="rounded-[18px] bg-[#F7F5F2] p-6 text-sm text-[#635B55]">
-                Belum ada produk di keranjang. Klik tombol <strong>+ Tambah</strong> pada kartu produk di atas untuk memilih satu atau beberapa item sekaligus.
+                Belum ada produk di keranjang. Klik tombol <strong>+ Tambah</strong> pada kartu produk untuk memilih satu atau beberapa item sekaligus.
               </div>
             ) : (
               <ul className="divide-y divide-[#E8E2DC]">
                 {cartLines.map(({ product, quantity, subtotal }) => (
                   <li key={product.id} className="flex items-center justify-between gap-3 py-3.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
                       <img
                         src={getProductImage(product.slug, product.category)}
                         alt={product.name}
-                        className="h-12 w-12 shrink-0 rounded-xl object-cover bg-[#F7F5F2]"
+                        className="h-12 w-12 shrink-0 rounded-xl bg-[#F7F5F2] object-cover"
                       />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-[#1A1411]">
@@ -529,472 +683,392 @@ export function StorefrontClient({
 
   return (
     <div className="min-h-screen bg-white text-[#1A1411]">
-      {/* Fixed persistent headbar: blends over the hero at top, turns crisp white on scroll */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'border-b border-[#E8E2DC] bg-white/95 text-[#1A1411] shadow-[0_4px_20px_rgba(26,20,17,0.06)] backdrop-blur-md'
-            : 'border-b border-transparent bg-transparent text-white'
-        }`}
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight"
-          >
-            <span
-              aria-hidden="true"
-              className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
-                scrolled ? 'bg-[#9A4D18]' : 'bg-white'
-              }`}
-            />
-            <span>Kedai Seduh</span>
-          </Link>
+      {mode === 'catalog' ? (
+        <>
+          <StoreHeader activePath="/katalog" />
 
-          <nav
-            aria-label="Navigasi utama"
-            className={`flex flex-wrap items-center gap-1 rounded-full border px-2 py-1 transition-colors ${
-              scrolled
-                ? 'border-[#E8E2DC] bg-[#F7F5F2]'
-                : 'border-white/25 bg-black/20 backdrop-blur-sm'
-            }`}
-          >
-            <a
-              href="#katalog"
-              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                scrolled
-                  ? 'text-[#1A1411] hover:bg-white'
-                  : 'text-white/95 hover:bg-white/15'
-              }`}
-            >
-              Katalog
-            </a>
-            <a
-              href="#tentang"
-              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                scrolled
-                  ? 'text-[#1A1411] hover:bg-white'
-                  : 'text-white/95 hover:bg-white/15'
-              }`}
-            >
-              Tentang
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                setLookupOpen(true);
-                setLookupError('');
-              }}
-              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                scrolled
-                  ? 'text-[#1A1411] hover:bg-white'
-                  : 'text-white/95 hover:bg-white/15'
-              }`}
-            >
-              Cek Pesanan
-            </button>
-            <Link
-              href="/admin"
-              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                scrolled
-                  ? 'text-[#1A1411] hover:bg-white'
-                  : 'text-white/95 hover:bg-white/15'
-              }`}
-            >
-              Admin
-            </Link>
-          </nav>
-
-          <a
-            href={totalItems > 0 ? '#checkout' : '#katalog'}
-            className={`inline-flex min-h-[44px] items-center gap-3 rounded-full py-1 pr-1.5 pl-4 text-xs font-semibold transition-colors sm:text-sm ${
-              scrolled
-                ? 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
-                : 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
-            }`}
-          >
-            <span>
-              {totalItems > 0 ? `Keranjang (${totalItems})` : 'Pesan Sekarang'}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
-                scrolled
-                  ? 'bg-white text-[#1A1411]'
-                  : 'bg-[#1A1411] text-white'
-              }`}
-            >
-              →
-            </span>
-          </a>
-        </div>
-      </header>
-
-      {/* SECTION 1: Full-bleed warm amber-espresso editorial hero */}
-      <section className="relative overflow-hidden bg-[#22160F] text-white">
-        <img
-          src="/images/hero-coffee.jpg"
-          alt="Seduh kopi pour-over manual dengan teko leher angsa"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
-        />
-        {/* Warm amber sunset top fading into deep espresso bottom for text contrast */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#E58A36]/75 via-[#7A3F18]/45 to-[#160F0B]/95"
-        />
-
-        <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl flex-col justify-end px-4 pt-28 pb-10 sm:min-h-[680px] sm:px-8 sm:pt-32 sm:pb-14">
-          {/* Left-aligned translucent catalog fact badges + large bottom display headline */}
-          <div className="flex flex-col gap-10">
-            <div
-              className="hero-rise flex flex-col gap-2.5 sm:max-w-[230px]"
-              style={{ animationDelay: '90ms' }}
-            >
-              <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {activeProducts.length} Varian
-                </p>
-                <p className="text-[11px] text-white/85">Kopi & alat seduh aktif</p>
-              </div>
-              <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {totalCatalogStock} Unit
-                </p>
-                <p className="text-[11px] text-white/85">Stok siap kirim saat ini</p>
-              </div>
-              <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
-                <p className="text-sm font-semibold text-white">Tanpa Login</p>
-                <p className="text-[11px] text-white/85">Pesan langsung & cek struk</p>
-              </div>
-            </div>
-
-            <h1
-              className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
-              style={{ animationDelay: '200ms' }}
-            >
-              <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
-                S
-              </span>
-              eduh Lebih Hangat
-            </h1>
-          </div>
-        </div>
-      </section>
-
-      {configError && (
-        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-8">
-          <div
-            role="alert"
-            className="rounded-2xl border border-[#E7B6BC] bg-[#FDF2F2] p-4 text-sm text-[#9E222F]"
-          >
-            <p className="font-semibold">Koneksi database belum aktif</p>
-            <p className="mt-1">{configError}</p>
-          </div>
-        </div>
-      )}
-
-      {/* SECTION 2: Editorial Split Story + Real Catalog Metrics */}
-      <section
-        id="tentang"
-        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14 sm:px-8 sm:py-20"
-      >
-        <Reveal>
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="relative overflow-hidden rounded-[24px] bg-[#22160F] aspect-[4/4] sm:aspect-[5/4]">
-            <img
-              src="/images/editorial-pour.jpg"
-              alt="Menyeduh kopi pour-over dengan timbangan dan teko"
-              className="h-full w-full object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#1A1411]/40 via-transparent to-[#E58A36]/15"
-            />
-          </div>
-
-          <div className="flex flex-col justify-between">
-            <h2 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl sm:leading-[1.08]">
-              <span className="font-script-initial pr-1 text-5xl sm:text-7xl">K</span>
-              opi Nusantara.
-              <br />
-              Seduh Setiap Hari.
-            </h2>
-
-            <div className="mt-10 grid grid-cols-3 gap-4 border-y border-[#E8E2DC] py-6">
-              <div>
-                <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
-                  {activeProducts.length}
-                </p>
-                <p className="mt-1 text-xs text-[#635B55]">Produk aktif</p>
-              </div>
-              <div>
-                <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
-                  {uniqueCategories}
-                </p>
-                <p className="mt-1 text-xs text-[#635B55]">Kategori seduh</p>
-              </div>
-              <div>
-                <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
-                  {totalCatalogStock}
-                </p>
-                <p className="mt-1 text-xs text-[#635B55]">Total unit stok</p>
-              </div>
-            </div>
-
-            <p className="mt-6 max-w-md text-sm leading-relaxed text-[#635B55]">
-              Dari pagi yang tenang hingga sore yang fokus, pilih biji kopi single-origin,
-              drip bag praktis, dan alat pour-over lalu pesan langsung dalam satu transaksi
-              tanpa mendaftar akun.
-            </p>
-
-            <div className="mt-7">
-              <a
-                href="#katalog"
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-6 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] sm:text-sm"
+          <main className="mx-auto max-w-6xl px-4 pt-10 pb-32 sm:px-8 sm:pt-14">
+            {configError && (
+              <div
+                role="alert"
+                className="mb-6 rounded-2xl border border-[#E7B6BC] bg-[#FDF2F2] p-4 text-sm text-[#9E222F]"
               >
-                Jelajahi Katalog
-              </a>
-            </div>
-          </div>
-        </div>
-        </Reveal>
-      </section>
-
-      {/* SECTION 3: Koleksi Terbaru (New Arrival 4-column studio grid) */}
-      <section
-        id="katalog"
-        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-8 sm:py-16"
-      >
-        <Reveal>
-          <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <h2 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl">
-            <span className="font-script-initial pr-1 text-5xl sm:text-6xl">K</span>
-            oleksi Terbaru
-          </h2>
-
-          <div className="flex flex-col gap-3 md:items-end">
-            <p className="max-w-xs text-xs leading-relaxed text-[#635B55] md:text-right">
-              Sangrai terukur. Stok diperbarui langsung. Pilih beberapa produk sekaligus dalam satu pesanan.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORY_OPTIONS.map((opt) => {
-                const active = category === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setCategory(opt.value)}
-                    aria-pressed={active}
-                    className={`min-h-[40px] rounded-full border px-4 text-xs font-medium transition-colors ${
-                      active
-                        ? 'border-[#1A1411] bg-[#1A1411] text-white'
-                        : 'border-[#CFC6BD] bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-
-              <label htmlFor="search-product" className="sr-only">
-                Cari produk
-              </label>
-              <input
-                id="search-product"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari kopi..."
-                className="min-h-[40px] w-full rounded-full border border-[#CFC6BD] bg-white px-4 text-xs text-[#1A1411] placeholder:text-[#635B55] sm:w-44"
-              />
-            </div>
-          </div>
-        </div>
-        </Reveal>
-
-        {filteredProducts.length === 0 ? (
-          <div className="rounded-[24px] border border-[#E8E2DC] bg-[#F7F5F2] p-10 text-center">
-            <p className="text-base font-medium text-[#1A1411]">
-              {activeProducts.length === 0
-                ? 'Belum ada produk aktif di katalog.'
-                : 'Tidak ada produk yang cocok dengan filter Anda.'}
-            </p>
-            {activeProducts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCategory('semua');
-                  setQuery('');
-                }}
-                className="mt-4 min-h-[44px] rounded-full bg-[#1A1411] px-5 text-xs font-medium text-white hover:bg-[#3B2A20]"
-              >
-                Tampilkan Semua
-              </button>
+                <p className="font-semibold">Koneksi database belum aktif</p>
+                <p className="mt-1">{configError}</p>
+              </div>
             )}
-          </div>
-        ) : (
-          <Reveal delayMs={80}>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredProducts.map((product, index) => {
-              const qty = quantities[product.id] ?? 0;
-              const outOfStock = product.stock === 0;
-              // Highlight selected items (or the 2nd card by default, matching the Solis featured card).
-              const isFeaturedCard = qty > 0 || (totalItems === 0 && index === 1);
 
-              return (
-                <article
-                  key={product.id}
-                  className={`flex flex-col justify-between overflow-hidden rounded-[22px] border p-4 transition-colors ${
-                    isFeaturedCard
-                      ? 'border-[#5E493A] bg-gradient-to-b from-[#BFB09E] via-[#8A7360] to-[#4E3C2F] text-white'
-                      : 'border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411]'
-                  }`}
-                >
-                  <div>
-                    <div className="relative mb-4 overflow-hidden rounded-[16px] bg-white/80 aspect-[4/3]">
-                      <img
-                        src={getProductImage(product.slug, product.category)}
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
+            <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+              <div>
+                <h1 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl">
+                  <span className="font-script-initial pr-1 text-5xl sm:text-6xl">K</span>
+                  atalog Lengkap
+                </h1>
+                <p className="mt-2 max-w-lg text-sm text-[#635B55]">
+                  Semua varian biji kopi nusantara, drip bag praktis, dan alat seduh manual. Pilih beberapa produk sekaligus lalu kirim pesanan tanpa akun.
+                </p>
+              </div>
 
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold leading-snug">
-                        {product.name}
-                      </h3>
-                      <span
-                        className={`shrink-0 text-[10px] font-medium uppercase ${
-                          isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
-                        }`}
-                      >
-                        {CATEGORY_LABELS[product.category]}
-                      </span>
-                    </div>
-
-                    <p
-                      className={`mt-1 line-clamp-2 text-xs ${
-                        isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
+              <div className="flex flex-wrap items-center gap-2">
+                {CATEGORY_OPTIONS.map((opt) => {
+                  const active = category === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setCategory(opt.value)}
+                      aria-pressed={active}
+                      className={`min-h-[40px] rounded-full border px-4 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-[#1A1411] bg-[#1A1411] text-white'
+                          : 'border-[#CFC6BD] bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
                       }`}
                     >
-                      {product.description}
-                    </p>
-                  </div>
+                      {opt.label}
+                    </button>
+                  );
+                })}
 
-                  <div className="mt-5 flex items-end justify-between gap-2 pt-2">
-                    <div>
-                      <p className="text-sm font-semibold tabular-nums">
-                        {formatRupiah(product.price)}
-                      </p>
-                      <p
-                        className={`text-[11px] tabular-nums ${
-                          isFeaturedCard ? 'text-white/85' : 'text-[#635B55]'
-                        }`}
-                      >
-                        {outOfStock ? 'Stok habis' : `Stok ${product.stock}`}
-                      </p>
-                    </div>
-
-                    {qty === 0 ? (
-                      <button
-                        type="button"
-                        disabled={outOfStock}
-                        onClick={() => setItemQty(product, 1)}
-                        className={`min-h-[44px] rounded-full px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                          isFeaturedCard
-                            ? 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
-                            : 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
-                        }`}
-                      >
-                        {outOfStock ? 'Habis' : '+ Tambah'}
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setItemQty(product, qty - 1)}
-                          aria-label={`Kurangi ${product.name}`}
-                          className="min-h-[44px] min-w-[44px] rounded-full bg-white text-sm font-bold text-[#1A1411] hover:bg-[#F7F5F2]"
-                        >
-                          -
-                        </button>
-                        <span
-                          aria-live="polite"
-                          className="min-w-[1.5rem] text-center text-sm font-semibold text-white tabular-nums"
-                        >
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={qty >= product.stock}
-                          onClick={() => setItemQty(product, qty + 1)}
-                          aria-label={`Tambah ${product.name}`}
-                          className="min-h-[44px] min-w-[44px] rounded-full bg-white text-sm font-bold text-[#1A1411] hover:bg-[#F7F5F2] disabled:opacity-50"
-                        >
-                          +
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                <label htmlFor="catalog-search" className="sr-only">
+                  Cari produk
+                </label>
+                <input
+                  id="catalog-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari kopi atau alat..."
+                  className="min-h-[40px] w-full rounded-full border border-[#CFC6BD] bg-white px-4 text-xs text-[#1A1411] placeholder:text-[#635B55] sm:w-52"
+                />
+              </div>
             </div>
-          </Reveal>
-        )}
-      </section>
 
-      {/* SECTION 4: Dark Editorial Banner ("aroma yang membentuk ruang") */}
-      <section className="relative mt-8 overflow-hidden bg-[#1D140E] text-white">
-        <img
-          src="/images/editorial-banner.jpg"
-          alt="Cangkir kopi hangat di tepi jendela pagi"
-          className="absolute inset-0 h-full w-full object-cover opacity-55"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#1A1411]/75 via-[#2C1E16]/50 to-[#140E0A]/90"
-        />
+            {renderProductGrid()}
 
-        <Reveal className="relative z-10 mx-auto flex min-h-[380px] max-w-6xl flex-col justify-between px-4 py-12 sm:min-h-[460px] sm:px-8 sm:py-16">
-          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
-            <p className="max-w-xs text-2xl font-light leading-snug text-white sm:text-3xl">
-              aroma yang membentuk ruang
-            </p>
-            <div className="max-w-xs space-y-4">
-              <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
-                Setiap seduhan dirancang untuk menghadirkan kehangatan dan ketenangan di meja kerja maupun rumah Anda.
-              </p>
-              <a
-                href="#checkout"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-white/40 bg-white/10 px-5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-[#1A1411]"
+            <section
+              id="checkout"
+              aria-label="Formulir pemesanan tanpa login"
+              className="mt-14 scroll-mt-24"
+            >
+              <Reveal>{renderCheckoutForm('catalog', false)}</Reveal>
+            </section>
+          </main>
+        </>
+      ) : (
+        <>
+          {/* Persistent fixed headbar on landing page */}
+          <header
+            className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+              scrolled
+                ? 'border-b border-[#E8E2DC] bg-white/95 text-[#1A1411] shadow-[0_4px_20px_rgba(26,20,17,0.06)] backdrop-blur-md'
+                : 'border-b border-transparent bg-transparent text-white'
+            }`}
+          >
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+              <Link
+                href="/"
+                className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight"
               >
-                Lanjut ke Pemesanan
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
+                    scrolled ? 'bg-[#9A4D18]' : 'bg-white'
+                  }`}
+                />
+                <span>Kedai Seduh</span>
+              </Link>
+
+              <nav
+                aria-label="Navigasi utama"
+                className={`flex flex-wrap items-center gap-1 rounded-full border px-2 py-1 transition-colors ${
+                  scrolled
+                    ? 'border-[#E8E2DC] bg-[#F7F5F2]'
+                    : 'border-white/25 bg-black/20 backdrop-blur-sm'
+                }`}
+              >
+                <Link
+                  href="/katalog"
+                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                    scrolled
+                      ? 'text-[#1A1411] hover:bg-white'
+                      : 'text-white/95 hover:bg-white/15'
+                  }`}
+                >
+                  Katalog
+                </Link>
+                <Link
+                  href="/tentang"
+                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                    scrolled
+                      ? 'text-[#1A1411] hover:bg-white'
+                      : 'text-white/95 hover:bg-white/15'
+                  }`}
+                >
+                  Tentang
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupOpen(true);
+                    setLookupError('');
+                  }}
+                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                    scrolled
+                      ? 'text-[#1A1411] hover:bg-white'
+                      : 'text-white/95 hover:bg-white/15'
+                  }`}
+                >
+                  Cek Pesanan
+                </button>
+                <Link
+                  href="/admin"
+                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                    scrolled
+                      ? 'text-[#1A1411] hover:bg-white'
+                      : 'text-white/95 hover:bg-white/15'
+                  }`}
+                >
+                  Admin
+                </Link>
+              </nav>
+
+              <a
+                href={totalItems > 0 ? '#checkout' : '#koleksi'}
+                className={`inline-flex min-h-[44px] items-center gap-3 rounded-full py-1 pr-1.5 pl-4 text-xs font-semibold transition-colors sm:text-sm ${
+                  scrolled
+                    ? 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
+                    : 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
+                }`}
+              >
+                <span>
+                  {totalItems > 0 ? `Keranjang (${totalItems})` : 'Pesan Sekarang'}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                    scrolled ? 'bg-white text-[#1A1411]' : 'bg-[#1A1411] text-white'
+                  }`}
+                >
+                  →
+                </span>
               </a>
             </div>
-          </div>
+          </header>
 
-          <p
-            aria-hidden="true"
-            className="mt-10 text-6xl font-light tracking-tight text-white/95 sm:text-8xl lg:text-[9rem] lg:leading-[0.85]"
+          {/* SECTION 1: Full-bleed warm amber-espresso editorial hero */}
+          <section className="relative overflow-hidden bg-[#22160F] text-white">
+            <img
+              src="/images/hero-coffee.jpg"
+              alt="Seduh kopi pour-over manual dengan teko leher angsa"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-b from-[#E58A36]/75 via-[#7A3F18]/45 to-[#160F0B]/95"
+            />
+
+            <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl flex-col justify-end px-4 pt-28 pb-10 sm:min-h-[680px] sm:px-8 sm:pt-32 sm:pb-14">
+              <div className="flex flex-col gap-10">
+                <div
+                  className="hero-rise flex flex-col gap-2.5 sm:max-w-[230px]"
+                  style={{ animationDelay: '90ms' }}
+                >
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
+                    <p className="text-sm font-semibold text-white tabular-nums">
+                      {activeProducts.length} Varian
+                    </p>
+                    <p className="text-[11px] text-white/85">Kopi & alat seduh aktif</p>
+                  </div>
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
+                    <p className="text-sm font-semibold text-white tabular-nums">
+                      {totalCatalogStock} Unit
+                    </p>
+                    <p className="text-[11px] text-white/85">Stok siap kirim saat ini</p>
+                  </div>
+                  <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
+                    <p className="text-sm font-semibold text-white">Tanpa Login</p>
+                    <p className="text-[11px] text-white/85">Pesan langsung & cek struk</p>
+                  </div>
+                </div>
+
+                <h1
+                  className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
+                  style={{ animationDelay: '200ms' }}
+                >
+                  <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
+                    S
+                  </span>
+                  eduh Lebih Hangat
+                </h1>
+              </div>
+            </div>
+          </section>
+
+          {configError && (
+            <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-8">
+              <div
+                role="alert"
+                className="rounded-2xl border border-[#E7B6BC] bg-[#FDF2F2] p-4 text-sm text-[#9E222F]"
+              >
+                <p className="font-semibold">Koneksi database belum aktif</p>
+                <p className="mt-1">{configError}</p>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 2: Editorial Split Story */}
+          <section className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
+            <Reveal>
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                <div className="relative aspect-[4/4] overflow-hidden rounded-[24px] bg-[#22160F] sm:aspect-[5/4]">
+                  <img
+                    src="/images/editorial-pour.jpg"
+                    alt="Menyeduh kopi pour-over dengan timbangan dan teko"
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#1A1411]/40 via-transparent to-[#E58A36]/15"
+                  />
+                </div>
+
+                <div className="flex flex-col justify-between">
+                  <h2 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl sm:leading-[1.08]">
+                    <span className="font-script-initial pr-1 text-5xl sm:text-7xl">K</span>
+                    opi Nusantara.
+                    <br />
+                    Seduh Setiap Hari.
+                  </h2>
+
+                  <div className="mt-10 grid grid-cols-3 gap-4 border-y border-[#E8E2DC] py-6">
+                    <div>
+                      <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
+                        {activeProducts.length}
+                      </p>
+                      <p className="mt-1 text-xs text-[#635B55]">Produk aktif</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
+                        {uniqueCategories}
+                      </p>
+                      <p className="mt-1 text-xs text-[#635B55]">Kategori seduh</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-medium text-[#1A1411] tabular-nums sm:text-3xl">
+                        {totalCatalogStock}
+                      </p>
+                      <p className="mt-1 text-xs text-[#635B55]">Total unit stok</p>
+                    </div>
+                  </div>
+
+                  <p className="mt-6 max-w-md text-sm leading-relaxed text-[#635B55]">
+                    Dari pagi yang tenang hingga sore yang fokus, pilih biji kopi single-origin,
+                    drip bag praktis, dan alat pour-over lalu pesan langsung dalam satu transaksi
+                    tanpa mendaftar akun.
+                  </p>
+
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    <Link
+                      href="/tentang"
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-6 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] sm:text-sm"
+                    >
+                      Tentang Kedai Seduh
+                    </Link>
+                    <Link
+                      href="/katalog"
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-[#CFC6BD] bg-white px-6 text-xs font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2] sm:text-sm"
+                    >
+                      Lihat Semua Produk
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          </section>
+
+          {/* SECTION 3: Koleksi Terbaru (strictly 4 featured products + "Lihat Selengkapnya") */}
+          <section
+            id="koleksi"
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-8 sm:py-16"
           >
-            <span className="font-script-initial pr-2 text-8xl sm:text-[10rem] lg:text-[12rem]">
-              S
-            </span>
-            eduh
-          </p>
-        </Reveal>
-      </section>
+            <Reveal>
+              <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                <h2 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl">
+                  <span className="font-script-initial pr-1 text-5xl sm:text-6xl">K</span>
+                  oleksi Terbaru
+                </h2>
 
-      {/* SECTION 5: Integrated Guest Checkout Form */}
-      <section
-        id="checkout"
-        aria-label="Formulir pemesanan tanpa login"
-        className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12 pb-32 sm:px-8 sm:pt-16"
-      >
-        <Reveal>{renderCheckoutForm('page', false)}</Reveal>
-      </section>
+                <div className="flex flex-col gap-3 md:items-end">
+                  <p className="max-w-xs text-xs leading-relaxed text-[#635B55] md:text-right">
+                    Sangrai terukur. Stok diperbarui langsung. Lihat katalog lengkap untuk seluruh varian kopi dan alat seduh.
+                  </p>
+
+                  <Link
+                    href="/katalog"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1A1411] bg-white px-5 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#1A1411] hover:text-white sm:text-sm"
+                  >
+                    <span>Lihat Selengkapnya</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delayMs={80}>{renderProductGrid()}</Reveal>
+          </section>
+
+          {/* SECTION 4: Dark Editorial Banner */}
+          <section className="relative mt-8 overflow-hidden bg-[#1D140E] text-white">
+            <img
+              src="/images/editorial-banner.jpg"
+              alt="Cangkir kopi hangat di tepi jendela pagi"
+              className="absolute inset-0 h-full w-full object-cover opacity-55"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-b from-[#1A1411]/75 via-[#2C1E16]/50 to-[#140E0A]/90"
+            />
+
+            <Reveal className="relative z-10 mx-auto flex min-h-[380px] max-w-6xl flex-col justify-between px-4 py-12 sm:min-h-[460px] sm:px-8 sm:py-16">
+              <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
+                <p className="max-w-xs text-2xl font-light leading-snug text-white sm:text-3xl">
+                  aroma yang membentuk ruang
+                </p>
+                <div className="max-w-xs space-y-4">
+                  <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
+                    Setiap seduhan dirancang untuk menghadirkan kehangatan dan ketenangan di meja kerja maupun rumah Anda.
+                  </p>
+                  <Link
+                    href="/katalog"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-white/40 bg-white/10 px-5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-[#1A1411]"
+                  >
+                    Buka Katalog Lengkap
+                  </Link>
+                </div>
+              </div>
+
+              <p
+                aria-hidden="true"
+                className="mt-10 text-6xl font-light tracking-tight text-white/95 sm:text-8xl lg:text-[9rem] lg:leading-[0.85]"
+              >
+                <span className="font-script-initial pr-2 text-8xl sm:text-[10rem] lg:text-[12rem]">
+                  S
+                </span>
+                eduh
+              </p>
+            </Reveal>
+          </section>
+
+          {/* SECTION 5: Integrated Guest Checkout Form */}
+          <section
+            id="checkout"
+            aria-label="Formulir pemesanan tanpa login"
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12 pb-32 sm:px-8 sm:pt-16"
+          >
+            <Reveal>{renderCheckoutForm('page', false)}</Reveal>
+          </section>
+        </>
+      )}
 
       {/* Floating cart bar when buyer has selected items */}
       {totalItems > 0 && (
