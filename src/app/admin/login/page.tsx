@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { StoreHeader } from '@/components/StoreHeader';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
 
-type AuthTab = 'login' | 'lookup';
+type AuthTab = 'login' | 'register' | 'lookup';
 
 const SHOWCASE_SLIDES = [
   {
@@ -38,11 +38,21 @@ const SHOWCASE_SLIDES = [
 export default function AdminLoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState<AuthTab>('login');
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirm, setRegConfirm] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regSuccess, setRegSuccess] = useState<string | null>(null);
+  const [regLoading, setRegLoading] = useState(false);
 
   const [orderCode, setOrderCode] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -55,7 +65,7 @@ export default function AdminLoginPage() {
     setError(null);
 
     if (!email.trim() || !password) {
-      setError('Masukkan email dan kata sandi admin.');
+      setError('Masukkan email dan kata sandi.');
       return;
     }
 
@@ -85,18 +95,82 @@ export default function AdminLoginPage() {
         .eq('user_id', data.user.id)
         .maybeSingle();
 
-      if (!adminRow) {
-        await supabase.auth.signOut();
-        setError('Akun ini tidak terdaftar sebagai admin Kedai Seduh.');
-        return;
-      }
-
-      router.push('/admin');
+      // Admins go to /admin; customer accounts go to /katalog.
+      router.push(adminRow ? '/admin' : '/katalog');
       router.refresh();
     } catch {
       setError('Terjadi gangguan jaringan saat masuk. Silakan coba lagi.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRegisterSubmit(e: FormEvent) {
+    e.preventDefault();
+    setRegError(null);
+    setRegSuccess(null);
+
+    const cleanName = regName.trim();
+    const cleanEmail = regEmail.trim();
+
+    if (cleanName.length < 2) {
+      setRegError('Nama lengkap minimal 2 karakter.');
+      return;
+    }
+    if (!cleanEmail.includes('@')) {
+      setRegError('Masukkan alamat email yang valid.');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setRegError('Kata sandi minimal 6 karakter.');
+      return;
+    }
+    if (regPassword !== regConfirm) {
+      setRegError('Konfirmasi kata sandi tidak cocok.');
+      return;
+    }
+
+    if (!isSupabaseConfigured()) {
+      setRegError(
+        'Konfigurasi Supabase belum diisi. Lengkapi .env.local terlebih dahulu.'
+      );
+      return;
+    }
+
+    setRegLoading(true);
+    try {
+      const supabase = createBrowserSupabase();
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: regPassword,
+        options: {
+          data: {
+            full_name: cleanName,
+            role: 'customer',
+          },
+        },
+      });
+
+      if (signUpError) {
+        setRegError(`Gagal mendaftar: ${signUpError.message}`);
+        return;
+      }
+
+      if (data.session) {
+        router.push('/katalog');
+        router.refresh();
+        return;
+      }
+
+      setRegSuccess(
+        'Akun pelanggan berhasil dibuat. Periksa email Anda untuk konfirmasi sebelum masuk.'
+      );
+      setRegPassword('');
+      setRegConfirm('');
+    } catch {
+      setRegError('Terjadi gangguan jaringan saat mendaftar. Silakan coba lagi.');
+    } finally {
+      setRegLoading(false);
     }
   }
 
@@ -143,13 +217,30 @@ export default function AdminLoginPage() {
                       setTab('login');
                       setError(null);
                     }}
-                    className={`min-h-[40px] rounded-lg px-4 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                       tab === 'login'
                         ? 'bg-white text-[#1A1411] shadow-xs'
                         : 'text-[#635B55] hover:text-[#1A1411]'
                     }`}
                   >
-                    Masuk Admin
+                    Masuk
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'register'}
+                    onClick={() => {
+                      setTab('register');
+                      setRegError(null);
+                      setRegSuccess(null);
+                    }}
+                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                      tab === 'register'
+                        ? 'bg-white text-[#1A1411] shadow-xs'
+                        : 'text-[#635B55] hover:text-[#1A1411]'
+                    }`}
+                  >
+                    Daftar Akun
                   </button>
                   <button
                     type="button"
@@ -159,7 +250,7 @@ export default function AdminLoginPage() {
                       setTab('lookup');
                       setLookupError(null);
                     }}
-                    className={`min-h-[40px] rounded-lg px-4 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                       tab === 'lookup'
                         ? 'bg-white text-[#1A1411] shadow-xs'
                         : 'text-[#635B55] hover:text-[#1A1411]'
@@ -170,14 +261,14 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              {tab === 'login' ? (
+              {tab === 'login' && (
                 <>
                   <div className="text-center">
                     <h1 className="text-2xl font-semibold tracking-tight text-[#1A1411]">
                       Selamat Datang
                     </h1>
                     <p className="mt-1.5 text-sm text-[#635B55]">
-                      Masukkan detail akun admin Anda untuk masuk.
+                      Masukkan email dan kata sandi akun pelanggan atau admin Anda.
                     </p>
                   </div>
 
@@ -188,32 +279,32 @@ export default function AdminLoginPage() {
                   >
                     <div>
                       <label
-                        htmlFor="admin-email"
+                        htmlFor="login-email"
                         className="mb-1.5 block text-xs font-medium text-[#1A1411]"
                       >
                         Alamat email
                       </label>
                       <input
-                        id="admin-email"
+                        id="login-email"
                         type="email"
                         autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Masukkan alamat email admin"
+                        placeholder="Masukkan alamat email Anda"
                         className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
                       />
                     </div>
 
                     <div>
                       <label
-                        htmlFor="admin-password"
+                        htmlFor="login-password"
                         className="mb-1.5 block text-xs font-medium text-[#1A1411]"
                       >
                         Kata sandi
                       </label>
                       <div className="relative">
                         <input
-                          id="admin-password"
+                          id="login-password"
                           type={showPassword ? 'text' : 'password'}
                           autoComplete="current-password"
                           value={password}
@@ -254,14 +345,147 @@ export default function AdminLoginPage() {
                     </button>
                   </form>
                 </>
-              ) : (
+              )}
+
+              {tab === 'register' && (
+                <>
+                  <div className="text-center">
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#1A1411]">
+                      Daftar Akun Pelanggan
+                    </h1>
+                    <p className="mt-1.5 text-sm text-[#635B55]">
+                      Buat akun customer untuk pengalaman berbelanja di Kedai Seduh.
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={handleRegisterSubmit}
+                    noValidate
+                    className="mt-6 space-y-3.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="reg-name"
+                        className="mb-1 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Nama lengkap
+                      </label>
+                      <input
+                        id="reg-name"
+                        type="text"
+                        autoComplete="name"
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        placeholder="Nama lengkap Anda"
+                        className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-email"
+                        className="mb-1 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Alamat email
+                      </label>
+                      <input
+                        id="reg-email"
+                        type="email"
+                        autoComplete="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-password"
+                        className="mb-1 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Kata sandi
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="reg-password"
+                          type={showRegPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder="Minimal 6 karakter"
+                          className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white pr-12 pl-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword((prev) => !prev)}
+                          aria-label={
+                            showRegPassword
+                              ? 'Sembunyikan kata sandi'
+                              : 'Tampilkan kata sandi'
+                          }
+                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-xs font-medium text-[#635B55] hover:text-[#1A1411]"
+                        >
+                          {showRegPassword ? 'Tutup' : 'Lihat'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-confirm"
+                        className="mb-1 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Konfirmasi kata sandi
+                      </label>
+                      <input
+                        id="reg-confirm"
+                        type={showRegPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={regConfirm}
+                        onChange={(e) => setRegConfirm(e.target.value)}
+                        placeholder="Ulangi kata sandi"
+                        className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                      />
+                    </div>
+
+                    {regError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-[#E7B6BC] bg-[#FDF2F2] px-3.5 py-2.5 text-xs font-medium text-[#9E222F]"
+                      >
+                        {regError}
+                      </div>
+                    )}
+
+                    {regSuccess && (
+                      <div
+                        role="status"
+                        className="rounded-xl border border-[#B6CFD4] bg-[#E6EFEF] px-3.5 py-2.5 text-xs font-medium text-[#284B55]"
+                      >
+                        {regSuccess}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={regLoading}
+                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {regLoading ? 'Mendaftarkan akun...' : 'Daftar Akun'}
+                    </button>
+                  </form>
+                </>
+              )}
+
+              {tab === 'lookup' && (
                 <>
                   <div className="text-center">
                     <h1 className="text-2xl font-semibold tracking-tight text-[#1A1411]">
                       Lacak Pesanan
                     </h1>
                     <p className="mt-1.5 text-sm text-[#635B55]">
-                      Pelanggan tidak perlu login. Cukup masukkan kode struk Anda.
+                      Pelanggan tamu dapat melacak pesanan dengan memasukkan kode struk.
                     </p>
                   </div>
 
@@ -313,12 +537,31 @@ export default function AdminLoginPage() {
               </div>
 
               <div className="space-y-2.5">
-                <Link
-                  href="/katalog"
-                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
-                >
-                  Pesan Langsung Tanpa Akun
-                </Link>
+                {tab !== 'register' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('register');
+                      setRegError(null);
+                      setRegSuccess(null);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
+                  >
+                    Daftar Akun
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('login');
+                      setError(null);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
+                  >
+                    Sudah Punya Akun? Masuk
+                  </button>
+                )}
+
                 <Link
                   href="/"
                   className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
@@ -329,7 +572,7 @@ export default function AdminLoginPage() {
             </div>
 
             <p className="mt-8 text-center text-xs text-[#635B55]">
-              Akses panel admin khusus akun yang terdaftar pada sistem Kedai Seduh.
+              Pendaftaran akun hanya untuk pelanggan; akses dashboard admin khusus akun terdaftar.
             </p>
           </div>
 
