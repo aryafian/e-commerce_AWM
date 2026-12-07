@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TentangPage() {
   return (
-    <div className="min-h-screen bg-white text-[#1A1411]">
+    <div className="min-h-screen bg-[#F4EFEA] text-[#1A1411]">
       <StoreHeader activePath="/tentang" />
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
@@ -74,7 +74,7 @@ export default function TentangPage() {
             aria-label="Cara kerja pemesanan"
             className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-3"
           >
-            <article className="rounded-[22px] border border-[#E8E2DC] bg-[#F7F5F2] p-6">
+            <article className="rounded-[22px] border border-[#E8E2DC] bg-white p-6">
               <p className="text-xs font-semibold text-[#9A4D18]">01</p>
               <h2 className="mt-2 text-lg font-semibold text-[#1A1411]">
                 Pilih Multi-Produk
@@ -94,7 +94,7 @@ export default function TentangPage() {
               </p>
             </article>
 
-            <article className="rounded-[22px] border border-[#E8E2DC] bg-[#F7F5F2] p-6">
+            <article className="rounded-[22px] border border-[#E8E2DC] bg-white p-6">
               <p className="text-xs font-semibold text-[#9A4D18]">03</p>
               <h2 className="mt-2 text-lg font-semibold text-[#1A1411]">
                 Pantau Lewat Kode Struk

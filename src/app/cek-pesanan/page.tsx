@@ -23,12 +23,12 @@ export default function CekPesananPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#1A1411]">
+    <div className="min-h-screen bg-[#F4EFEA] text-[#1A1411]">
       <StoreHeader activePath="/cek-pesanan" />
 
       <main className="mx-auto max-w-2xl px-4 py-14 sm:px-8 sm:py-20">
         <Reveal>
-          <div className="rounded-[24px] border border-[#E8E2DC] bg-[#F7F5F2] p-6 sm:p-10">
+          <div className="rounded-[24px] border border-[#E8E2DC] bg-white p-6 shadow-[0_8px_28px_rgba(26,20,17,0.04)] sm:p-10">
             <p className="text-xs font-semibold tracking-wider text-[#9A4D18] uppercase">
               Lacak Tanpa Login
             </p>

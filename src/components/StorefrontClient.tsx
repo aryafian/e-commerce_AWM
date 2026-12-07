@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Reveal } from './Reveal';
+import { SiteFooter } from './SiteFooter';
 import { StoreHeader } from './StoreHeader';
 import {
   getCartSnapshot,
@@ -378,7 +379,9 @@ export function StorefrontClient({
               className={`flex flex-col justify-between overflow-hidden rounded-[22px] border p-4 transition-colors ${
                 isFeaturedCard
                   ? 'border-[#5E493A] bg-gradient-to-b from-[#BFB09E] via-[#8A7360] to-[#4E3C2F] text-white'
-                  : 'border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411]'
+                  : mode === 'catalog'
+                    ? 'border-[#E8E2DC] bg-white text-[#1A1411]'
+                    : 'border-[#E8E2DC] bg-[#F7F5F2] text-[#1A1411]'
               }`}
             >
               <div>
@@ -691,7 +694,11 @@ export function StorefrontClient({
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#1A1411]">
+    <div
+      className={`min-h-screen text-[#1A1411] ${
+        mode === 'catalog' ? 'bg-[#F4EFEA]' : 'bg-white'
+      }`}
+    >
       {mode === 'catalog' ? (
         <>
           <StoreHeader
@@ -1117,6 +1124,8 @@ export function StorefrontClient({
               </p>
             </Reveal>
           </section>
+
+          <SiteFooter />
         </>
       )}
 
