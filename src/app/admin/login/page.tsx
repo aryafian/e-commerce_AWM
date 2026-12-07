@@ -6,14 +6,51 @@ import { useRouter } from 'next/navigation';
 import { StoreHeader } from '@/components/StoreHeader';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
 
+type AuthTab = 'login' | 'lookup';
+
+const SHOWCASE_SLIDES = [
+  {
+    image: '/images/editorial-pour.jpg',
+    alt: 'Proses menyeduh kopi pour-over manual di meja kayu hangat',
+    quote:
+      'Pantau setiap pesanan tamu yang masuk secara real-time tanpa perlu memuat ulang halaman dashboard.',
+    title: 'Pemantauan Real-time',
+    subtitle: 'Dashboard Operasional Kedai Seduh',
+  },
+  {
+    image: '/images/hero-slide-2.jpg',
+    alt: 'Secangkir kopi hangat di atas meja kafe',
+    quote:
+      'Stok produk berkurang otomatis saat pesanan masuk dan langsung kembali jika pesanan dibatalkan.',
+    title: 'Sinkronisasi Stok Otomatis',
+    subtitle: 'Terhubung Langsung dengan Katalog',
+  },
+  {
+    image: '/images/editorial-banner.jpg',
+    alt: 'Cangkir kopi pagi di dekat jendela dengan cahaya hangat',
+    quote:
+      'Filter transaksi berdasarkan rentang waktu lalu unduh laporan penjualan dalam format CSV siap olah.',
+    title: 'Laporan Penjualan Harian',
+    subtitle: 'Ringkasan Omzet & Produk Terlaris',
+  },
+];
+
 export default function AdminLoginPage() {
   const router = useRouter();
+  const [tab, setTab] = useState<AuthTab>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: FormEvent) {
+  const [orderCode, setOrderCode] = useState('');
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const [slideIndex, setSlideIndex] = useState(0);
+  const activeSlide = SHOWCASE_SLIDES[slideIndex];
+
+  async function handleLoginSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -63,87 +100,291 @@ export default function AdminLoginPage() {
     }
   }
 
+  function handleLookupSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleaned = orderCode.trim().toUpperCase();
+    if (!cleaned) {
+      setLookupError('Masukkan kode pesanan terlebih dahulu.');
+      return;
+    }
+    setLookupError(null);
+    router.push(`/pesanan/${encodeURIComponent(cleaned)}`);
+  }
+
+  function prevSlide() {
+    setSlideIndex((prev) => (prev - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
+  }
+
+  function nextSlide() {
+    setSlideIndex((prev) => (prev + 1) % SHOWCASE_SLIDES.length);
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F5F2]">
+    <div className="flex min-h-screen flex-col bg-[#F7F5F2] text-[#1A1411]">
       <StoreHeader activePath="/admin" />
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E8E2DC] bg-white">
-        <div className="p-6 sm:p-8">
-          <div className="mb-6">
-            <p className="text-xs font-semibold text-[#9A4D18]">Kedai Seduh Admin</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#1A1411]">
-              Masuk Panel Admin
-            </h1>
-            <p className="mt-1.5 text-sm text-[#635B55]">
-              Gunakan akun admin yang terdaftar untuk memantau pesanan secara real-time.
+
+      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="grid w-full grid-cols-1 overflow-hidden rounded-[28px] border border-[#E8E2DC] bg-white p-3 shadow-[0_12px_40px_rgba(26,20,17,0.06)] lg:grid-cols-2 lg:gap-3">
+          {/* Left column: segmented mode pill + centered form */}
+          <div className="flex flex-col justify-between px-4 py-8 sm:px-10 sm:py-10">
+            <div className="mx-auto w-full max-w-sm">
+              {/* Top segmented pill switcher */}
+              <div className="mb-7 flex justify-center">
+                <div
+                  role="tablist"
+                  aria-label="Pilih mode akses"
+                  className="inline-flex rounded-xl border border-[#E8E2DC] bg-[#F7F5F2] p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'login'}
+                    onClick={() => {
+                      setTab('login');
+                      setError(null);
+                    }}
+                    className={`min-h-[40px] rounded-lg px-4 text-xs font-semibold transition-colors ${
+                      tab === 'login'
+                        ? 'bg-white text-[#1A1411] shadow-xs'
+                        : 'text-[#635B55] hover:text-[#1A1411]'
+                    }`}
+                  >
+                    Masuk Admin
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'lookup'}
+                    onClick={() => {
+                      setTab('lookup');
+                      setLookupError(null);
+                    }}
+                    className={`min-h-[40px] rounded-lg px-4 text-xs font-semibold transition-colors ${
+                      tab === 'lookup'
+                        ? 'bg-white text-[#1A1411] shadow-xs'
+                        : 'text-[#635B55] hover:text-[#1A1411]'
+                    }`}
+                  >
+                    Cek Pesanan
+                  </button>
+                </div>
+              </div>
+
+              {tab === 'login' ? (
+                <>
+                  <div className="text-center">
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#1A1411]">
+                      Selamat Datang
+                    </h1>
+                    <p className="mt-1.5 text-sm text-[#635B55]">
+                      Masukkan detail akun admin Anda untuk masuk.
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={handleLoginSubmit}
+                    noValidate
+                    className="mt-7 space-y-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="admin-email"
+                        className="mb-1.5 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Alamat email
+                      </label>
+                      <input
+                        id="admin-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Masukkan alamat email admin"
+                        className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="admin-password"
+                        className="mb-1.5 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Kata sandi
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="admin-password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Masukkan kata sandi"
+                          className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white pr-12 pl-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={
+                            showPassword
+                              ? 'Sembunyikan kata sandi'
+                              : 'Tampilkan kata sandi'
+                          }
+                          className="absolute inset-y-0 right-1 inline-flex min-w-[40px] items-center justify-center rounded-lg text-xs font-medium text-[#635B55] hover:text-[#1A1411]"
+                        >
+                          {showPassword ? 'Tutup' : 'Lihat'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-[#E7B6BC] bg-[#FDF2F2] px-3.5 py-2.5 text-xs font-medium text-[#9E222F]"
+                      >
+                        {error}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {loading ? 'Memeriksa akun...' : 'Masuk'}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <div className="text-center">
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#1A1411]">
+                      Lacak Pesanan
+                    </h1>
+                    <p className="mt-1.5 text-sm text-[#635B55]">
+                      Pelanggan tidak perlu login. Cukup masukkan kode struk Anda.
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={handleLookupSubmit}
+                    noValidate
+                    className="mt-7 space-y-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="login-order-code"
+                        className="mb-1.5 block text-xs font-medium text-[#1A1411]"
+                      >
+                        Kode pesanan
+                      </label>
+                      <input
+                        id="login-order-code"
+                        type="text"
+                        value={orderCode}
+                        onChange={(e) => setOrderCode(e.target.value)}
+                        placeholder="Contoh: KS-261207-A1B2C3D4"
+                        className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] bg-white px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
+                      />
+                    </div>
+
+                    {lookupError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-[#E7B6BC] bg-[#FDF2F2] px-3.5 py-2.5 text-xs font-medium text-[#9E222F]"
+                      >
+                        {lookupError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="min-h-[48px] w-full rounded-xl bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20]"
+                    >
+                      Lihat Status Pesanan
+                    </button>
+                  </form>
+                </>
+              )}
+
+              <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#E8E2DC]" />
+                <span className="text-[11px] font-medium text-[#635B55]">ATAU</span>
+                <span className="h-px flex-1 bg-[#E8E2DC]" />
+              </div>
+
+              <div className="space-y-2.5">
+                <Link
+                  href="/katalog"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
+                >
+                  Pesan Langsung Tanpa Akun
+                </Link>
+                <Link
+                  href="/"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E8E2DC] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
+                >
+                  Kembali ke Beranda
+                </Link>
+              </div>
+            </div>
+
+            <p className="mt-8 text-center text-xs text-[#635B55]">
+              Akses panel admin khusus akun yang terdaftar pada sistem Kedai Seduh.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div>
-              <label
-                htmlFor="admin-email"
-                className="mb-1 block text-sm font-medium text-[#1E2B45]"
-              >
-                Email Admin
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@kedaiseduh.id"
-                className="min-h-[44px] w-full rounded-lg border border-[#C9B8AE] bg-white px-3 text-sm text-[#1E2B45] placeholder:text-[#5B6472]"
+          {/* Right column: editorial coffee visual + frosted overlay card with slide arrows */}
+          <div className="relative min-h-[380px] overflow-hidden rounded-[22px] bg-[#22160F] lg:min-h-[580px]">
+            {SHOWCASE_SLIDES.map((slide, idx) => (
+              <img
+                key={slide.image}
+                src={slide.image}
+                alt={slide.alt}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+                  idx === slideIndex ? 'opacity-100' : 'opacity-0'
+                }`}
               />
-            </div>
+            ))}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#1A1411]/75 via-[#1A1411]/15 to-transparent"
+            />
 
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="mb-1 block text-sm font-medium text-[#1E2B45]"
-              >
-                Kata Sandi
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan kata sandi"
-                className="min-h-[44px] w-full rounded-lg border border-[#C9B8AE] bg-white px-3 text-sm text-[#1E2B45] placeholder:text-[#5B6472]"
-              />
-            </div>
+            <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/25 bg-[#1A1411]/65 p-5 text-white backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:p-6">
+              <p className="text-sm leading-relaxed text-white/95 sm:text-base">
+                &ldquo;{activeSlide.quote}&rdquo;
+              </p>
 
-            {error && (
-              <div
-                role="alert"
-                className="rounded-lg border border-[#E7B6BC] bg-[#FBE9EB] px-3 py-2.5 text-sm font-medium text-[#9E222F]"
-              >
-                {error}
+              <div className="mt-5 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    {activeSlide.title}
+                  </p>
+                  <p className="text-xs text-white/80">{activeSlide.subtitle}</p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={prevSlide}
+                    aria-label="Slide sebelumnya"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-white/30 bg-white/10 text-sm text-white transition-colors hover:bg-white/25"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    aria-label="Slide berikutnya"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-white/30 bg-white/10 text-sm text-white transition-colors hover:bg-white/25"
+                  >
+                    →
+                  </button>
+                </div>
               </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="min-h-[48px] w-full rounded-full bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? 'Memeriksa akun...' : 'Masuk ke Dashboard'}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-[#E4D8D1] pt-4 text-center">
-            <Link
-              href="/"
-              className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#4D6875] hover:bg-[#F7EDE8] hover:text-[#1E2B45]"
-            >
-              Kembali ke Halaman Toko
-            </Link>
+            </div>
           </div>
         </div>
-      </div>
       </main>
     </div>
   );
