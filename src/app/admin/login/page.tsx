@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AwmBar } from '@/components/AwmBar';
+import { StoreHeader } from '@/components/StoreHeader';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
 
 export default function AdminLoginPage() {
@@ -64,7 +65,9 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F5F2] px-4 py-10">
+    <div className="flex min-h-screen flex-col bg-[#F7F5F2]">
+      <StoreHeader />
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-md overflow-hidden rounded-[24px] border border-[#E8E2DC] bg-white">
         <AwmBar />
 
@@ -144,6 +147,7 @@ export default function AdminLoginPage() {
           </div>
         </div>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -331,7 +331,7 @@ export function AdminDashboardClient({
 
   return (
     <div className="min-h-screen bg-[#F7F5F2] text-[#1A1411]">
-      <header className="bg-white border-b border-[#E8E2DC]">
+      <header className="sticky top-0 z-40 border-b border-[#E8E2DC] bg-white/95 shadow-[0_4px_20px_rgba(26,20,17,0.04)] backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Reveal } from './Reveal';
 import { CATEGORY_LABELS, formatRupiah } from '@/lib/format';
 import { getProductImage } from '@/lib/product-images';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -65,6 +66,7 @@ export function StorefrontClient({
   const [lookupOpen, setLookupOpen] = useState(false);
   const [lookupCode, setLookupCode] = useState('');
   const [lookupError, setLookupError] = useState('');
+  const [scrolled, setScrolled] = useState(false);
 
   const [fields, setFields] = useState<CheckoutFields>({
     name: '',
@@ -110,6 +112,15 @@ export function StorefrontClient({
     return () => {
       supabase.removeChannel(channel);
     };
+  }, []);
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 40);
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -518,6 +529,107 @@ export function StorefrontClient({
 
   return (
     <div className="min-h-screen bg-white text-[#1A1411]">
+      {/* Fixed persistent headbar: blends over the hero at top, turns crisp white on scroll */}
+      <header
+        className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+          scrolled
+            ? 'border-b border-[#E8E2DC] bg-white/95 text-[#1A1411] shadow-[0_4px_20px_rgba(26,20,17,0.06)] backdrop-blur-md'
+            : 'border-b border-transparent bg-transparent text-white'
+        }`}
+      >
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight"
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-2.5 w-2.5 rounded-full transition-colors ${
+                scrolled ? 'bg-[#9A4D18]' : 'bg-white'
+              }`}
+            />
+            <span>Kedai Seduh</span>
+          </Link>
+
+          <nav
+            aria-label="Navigasi utama"
+            className={`flex flex-wrap items-center gap-1 rounded-full border px-2 py-1 transition-colors ${
+              scrolled
+                ? 'border-[#E8E2DC] bg-[#F7F5F2]'
+                : 'border-white/25 bg-black/20 backdrop-blur-sm'
+            }`}
+          >
+            <a
+              href="#katalog"
+              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                scrolled
+                  ? 'text-[#1A1411] hover:bg-white'
+                  : 'text-white/95 hover:bg-white/15'
+              }`}
+            >
+              Katalog
+            </a>
+            <a
+              href="#tentang"
+              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                scrolled
+                  ? 'text-[#1A1411] hover:bg-white'
+                  : 'text-white/95 hover:bg-white/15'
+              }`}
+            >
+              Tentang
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setLookupOpen(true);
+                setLookupError('');
+              }}
+              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                scrolled
+                  ? 'text-[#1A1411] hover:bg-white'
+                  : 'text-white/95 hover:bg-white/15'
+              }`}
+            >
+              Cek Pesanan
+            </button>
+            <Link
+              href="/admin"
+              className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
+                scrolled
+                  ? 'text-[#1A1411] hover:bg-white'
+                  : 'text-white/95 hover:bg-white/15'
+              }`}
+            >
+              Admin
+            </Link>
+          </nav>
+
+          <a
+            href={totalItems > 0 ? '#checkout' : '#katalog'}
+            className={`inline-flex min-h-[44px] items-center gap-3 rounded-full py-1 pr-1.5 pl-4 text-xs font-semibold transition-colors sm:text-sm ${
+              scrolled
+                ? 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
+                : 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
+            }`}
+          >
+            <span>
+              {totalItems > 0 ? `Keranjang (${totalItems})` : 'Pesan Sekarang'}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                scrolled
+                  ? 'bg-white text-[#1A1411]'
+                  : 'bg-[#1A1411] text-white'
+              }`}
+            >
+              →
+            </span>
+          </a>
+        </div>
+      </header>
+
       {/* SECTION 1: Full-bleed warm amber-espresso editorial hero */}
       <section className="relative overflow-hidden bg-[#22160F] text-white">
         <img
@@ -531,73 +643,13 @@ export function StorefrontClient({
           className="absolute inset-0 bg-gradient-to-b from-[#E58A36]/75 via-[#7A3F18]/45 to-[#160F0B]/95"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl flex-col justify-between px-4 pt-5 pb-10 sm:min-h-[680px] sm:px-8 sm:pt-7 sm:pb-14">
-          {/* Top integrated navigation matching the owner's layout */}
-          <header className="flex flex-wrap items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="inline-flex min-h-[44px] items-center gap-2 text-base font-medium tracking-tight text-white"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-white"
-              />
-              <span>Kedai Seduh</span>
-            </Link>
-
-            <nav
-              aria-label="Navigasi utama"
-              className="flex flex-wrap items-center gap-1 rounded-full border border-white/25 bg-black/20 px-2 py-1 backdrop-blur-sm"
-            >
-              <a
-                href="#katalog"
-                className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium text-white/95 transition-colors hover:bg-white/15 sm:text-sm"
-              >
-                Katalog
-              </a>
-              <a
-                href="#tentang"
-                className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium text-white/95 transition-colors hover:bg-white/15 sm:text-sm"
-              >
-                Tentang
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setLookupOpen(true);
-                  setLookupError('');
-                }}
-                className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium text-white/95 transition-colors hover:bg-white/15 sm:text-sm"
-              >
-                Cek Pesanan
-              </button>
-              <Link
-                href="/admin"
-                className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium text-white/95 transition-colors hover:bg-white/15 sm:text-sm"
-              >
-                Admin
-              </Link>
-            </nav>
-
-            <a
-              href={totalItems > 0 ? '#checkout' : '#katalog'}
-              className="inline-flex min-h-[44px] items-center gap-3 rounded-full bg-white py-1 pr-1.5 pl-4 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#F7F5F2] sm:text-sm"
-            >
-              <span>
-                {totalItems > 0 ? `Keranjang (${totalItems})` : 'Pesan Sekarang'}
-              </span>
-              <span
-                aria-hidden="true"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1A1411] text-white"
-              >
-                →
-              </span>
-            </a>
-          </header>
-
+        <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl flex-col justify-end px-4 pt-28 pb-10 sm:min-h-[680px] sm:px-8 sm:pt-32 sm:pb-14">
           {/* Left-aligned translucent catalog fact badges + large bottom display headline */}
-          <div className="mt-16 flex flex-col gap-10 sm:mt-24">
-            <div className="flex flex-col gap-2.5 sm:max-w-[230px]">
+          <div className="flex flex-col gap-10">
+            <div
+              className="hero-rise flex flex-col gap-2.5 sm:max-w-[230px]"
+              style={{ animationDelay: '90ms' }}
+            >
               <div className="rounded-xl border border-white/25 bg-[#1A1411]/45 px-4 py-2.5 backdrop-blur-sm">
                 <p className="text-sm font-semibold text-white tabular-nums">
                   {activeProducts.length} Varian
@@ -616,7 +668,10 @@ export function StorefrontClient({
               </div>
             </div>
 
-            <h1 className="text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]">
+            <h1
+              className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
+              style={{ animationDelay: '200ms' }}
+            >
               <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
                 S
               </span>
@@ -639,8 +694,12 @@ export function StorefrontClient({
       )}
 
       {/* SECTION 2: Editorial Split Story + Real Catalog Metrics */}
-      <section id="tentang" className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <section
+        id="tentang"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14 sm:px-8 sm:py-20"
+      >
+        <Reveal>
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="relative overflow-hidden rounded-[24px] bg-[#22160F] aspect-[4/4] sm:aspect-[5/4]">
             <img
               src="/images/editorial-pour.jpg"
@@ -698,11 +757,16 @@ export function StorefrontClient({
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* SECTION 3: Koleksi Terbaru (New Arrival 4-column studio grid) */}
-      <section id="katalog" className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
-        <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <section
+        id="katalog"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-8 sm:py-16"
+      >
+        <Reveal>
+          <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <h2 className="text-3xl font-light tracking-tight text-[#1A1411] sm:text-5xl">
             <span className="font-script-initial pr-1 text-5xl sm:text-6xl">K</span>
             oleksi Terbaru
@@ -747,6 +811,7 @@ export function StorefrontClient({
             </div>
           </div>
         </div>
+        </Reveal>
 
         {filteredProducts.length === 0 ? (
           <div className="rounded-[24px] border border-[#E8E2DC] bg-[#F7F5F2] p-10 text-center">
@@ -769,7 +834,8 @@ export function StorefrontClient({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal delayMs={80}>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {filteredProducts.map((product, index) => {
               const qty = quantities[product.id] ?? 0;
               const outOfStock = product.stock === 0;
@@ -874,7 +940,8 @@ export function StorefrontClient({
                 </article>
               );
             })}
-          </div>
+            </div>
+          </Reveal>
         )}
       </section>
 
@@ -890,7 +957,7 @@ export function StorefrontClient({
           className="absolute inset-0 bg-gradient-to-b from-[#1A1411]/75 via-[#2C1E16]/50 to-[#140E0A]/90"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[380px] max-w-6xl flex-col justify-between px-4 py-12 sm:min-h-[460px] sm:px-8 sm:py-16">
+        <Reveal className="relative z-10 mx-auto flex min-h-[380px] max-w-6xl flex-col justify-between px-4 py-12 sm:min-h-[460px] sm:px-8 sm:py-16">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
             <p className="max-w-xs text-2xl font-light leading-snug text-white sm:text-3xl">
               aroma yang membentuk ruang
@@ -917,16 +984,16 @@ export function StorefrontClient({
             </span>
             eduh
           </p>
-        </div>
+        </Reveal>
       </section>
 
       {/* SECTION 5: Integrated Guest Checkout Form */}
       <section
         id="checkout"
         aria-label="Formulir pemesanan tanpa login"
-        className="mx-auto max-w-6xl px-4 pt-12 pb-32 sm:px-8 sm:pt-16"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12 pb-32 sm:px-8 sm:pt-16"
       >
-        {renderCheckoutForm('page', false)}
+        <Reveal>{renderCheckoutForm('page', false)}</Reveal>
       </section>
 
       {/* Floating cart bar when buyer has selected items */}

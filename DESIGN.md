@@ -41,10 +41,13 @@ seluruh tautan navigasi berfungsi, kontras memenuhi WCAG AA, dan navigasi keyboa
 
 ## Dial
 
-Dial: ENERGY 3 / RHYTHM 3 / MOTION 1
+Dial: ENERGY 3 / RHYTHM 3 / MOTION 2
+
+- MOTION 2: entrance hero bertahap saat web dibuka, transisi masuk halaman (`template.tsx`),
+  dan scroll-reveal satu kali (`Reveal.tsx`) yang mematuhi `prefers-reduced-motion: reduce`.
 
 ## Design Read
 
 Reading this as: toko online kopi editorial dengan guest checkout cepat dan panel admin
 real-time, mengikuti 100% desain editorial warm-amber & espresso milik pemilik proyek,
-dial ENERGY 3 / RHYTHM 3 / MOTION 1.
+dial ENERGY 3 / RHYTHM 3 / MOTION 2.
