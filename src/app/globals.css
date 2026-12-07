@@ -1,49 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --bg-paper: #fbf6f3;
-  --bg-surface: #ffffff;
-  --bg-peach-soft: #f7ede8;
-  --bg-peach: #e9c6b9;
-  --ink: #1e2b45;
-  --muted: #5b6472;
-  --coral: #c93644;
-  --coral-hover: #b42f3c;
-  --coral-bar: #e8505b;
-  --slate: #4d6875;
-  --border-subtle: #e4d8d1;
-  --border-strong: #c9b8ae;
+  --bg-canvas: #ffffff;
+  --bg-studio: #f7f5f2;
+  --ink: #1a1411;
+  --muted: #635b55;
+  --amber: #9a4d18;
+  --amber-glow: #e28b3a;
+  --espresso: #3b2a20;
+  --border-subtle: #e8e2dc;
+  --border-strong: #cfc6bd;
 }
 
 @theme inline {
-  --color-paper: var(--bg-paper);
-  --color-surface: var(--bg-surface);
-  --color-peach-soft: var(--bg-peach-soft);
-  --color-peach: var(--bg-peach);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-coral: var(--coral);
-  --color-coral-hover: var(--coral-hover);
-  --color-coral-bar: var(--coral-bar);
-  --color-slate: var(--slate);
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-script: var(--font-script), Georgia, serif;
 }
 
 html {
-  background-color: var(--bg-paper);
+  background-color: var(--bg-canvas);
   color: var(--ink);
 }
 
 body {
-  background-color: var(--bg-paper);
+  background-color: var(--bg-canvas);
   color: var(--ink);
   font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   line-height: 1.55;
 }
 
+.font-script-initial {
+  font-family: var(--font-script), Georgia, serif;
+  font-weight: 400;
+  line-height: 0.85;
+}
+
 /* High-contrast keyboard focus ring across all interactive controls. */
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--amber);
   outline-offset: 2px;
 }
 
@@ -53,7 +47,7 @@ body {
 
 @keyframes order-highlight {
   0% {
-    background-color: #e9c6b9;
+    background-color: #f3e4d7;
   }
   100% {
     background-color: transparent;

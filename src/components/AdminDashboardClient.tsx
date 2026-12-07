@@ -330,8 +330,8 @@ export function AdminDashboardClient({
   const rtBadge = REALTIME_LABELS[realtimeState];
 
   return (
-    <div className="min-h-screen bg-[#FBF6F3] text-[#1E2B45]">
-      <header className="bg-white border-b border-[#E4D8D1]">
+    <div className="min-h-screen bg-[#F7F5F2] text-[#1A1411]">
+      <header className="bg-white border-b border-[#E8E2DC]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <div>
@@ -490,7 +490,7 @@ export function AdminDashboardClient({
                           fontSize: '12px',
                         }}
                       />
-                      <Bar dataKey="revenue" fill="#4D6875" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="revenue" fill="#5E493A" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -522,9 +522,9 @@ export function AdminDashboardClient({
                           {item.qty} unit
                         </span>
                       </div>
-                      <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#F7EDE8]">
+                      <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#F7F5F2]">
                         <div
-                          className="h-full rounded-full bg-[#C93644]"
+                          className="h-full rounded-full bg-[#9A4D18]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

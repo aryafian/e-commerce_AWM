@@ -30,11 +30,11 @@ export function StoreHeader() {
           href="/"
           className="flex flex-col rounded-lg py-1 focus-visible:outline-2"
         >
-          <span className="text-lg font-bold tracking-tight text-[#1E2B45] sm:text-xl">
+          <span className="text-lg font-semibold tracking-tight text-[#1A1411] sm:text-xl">
             Kedai Seduh
           </span>
-          <span className="text-xs text-[#5B6472]">
-            Pesan kopi langsung tanpa akun
+          <span className="text-xs text-[#635B55]">
+            Kopi nusantara & alat seduh
           </span>
         </Link>
 
@@ -46,13 +46,13 @@ export function StoreHeader() {
               setLookupError('');
             }}
             aria-expanded={lookupOpen}
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-[#C9B8AE] bg-white px-3.5 py-2 text-sm font-medium text-[#1E2B45] transition-colors hover:bg-[#F7EDE8]"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[#CFC6BD] bg-white px-4 text-sm font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2]"
           >
             Cek Pesanan
           </button>
           <Link
             href="/admin"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3.5 py-2 text-sm font-medium text-[#4D6875] transition-colors hover:bg-[#F7EDE8] hover:text-[#1E2B45]"
+            className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-4 text-sm font-medium text-white transition-colors hover:bg-[#3B2A20]"
           >
             Panel Admin
           </Link>

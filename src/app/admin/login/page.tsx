@@ -64,17 +64,17 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#FBF6F3] px-4 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-[#E4D8D1] bg-white">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F5F2] px-4 py-10">
+      <div className="w-full max-w-md overflow-hidden rounded-[24px] border border-[#E8E2DC] bg-white">
         <AwmBar />
 
         <div className="p-6 sm:p-8">
           <div className="mb-6">
-            <p className="text-xs font-semibold text-[#4D6875]">Kedai Seduh</p>
-            <h1 className="mt-1 text-2xl font-bold text-[#1E2B45]">
-              Masuk Panel Admin
+            <p className="text-xs font-medium text-[#635B55]">Kedai Seduh</p>
+            <h1 className="mt-1 text-2xl font-light tracking-tight text-[#1A1411]">
+              <span className="font-script-initial pr-0.5 text-4xl">M</span>asuk Panel Admin
             </h1>
-            <p className="mt-1 text-sm text-[#5B6472]">
+            <p className="mt-1.5 text-sm text-[#635B55]">
               Gunakan akun admin yang terdaftar untuk memantau pesanan secara real-time.
             </p>
           </div>
@@ -128,7 +128,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[48px] w-full rounded-lg bg-[#C93644] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#B42F3C] disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-full bg-[#1A1411] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? 'Memeriksa akun...' : 'Masuk ke Dashboard'}
             </button>

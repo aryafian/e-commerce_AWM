@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { StoreHeader } from '@/components/StoreHeader';
 import { StorefrontClient } from '@/components/StorefrontClient';
 import { createServerSupabase } from '@/lib/supabase/server';
 import type { Product } from '@/lib/types';
@@ -44,9 +43,9 @@ async function StorefrontLoader() {
 
 function StorefrontLoadingFallback() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-      <p className="text-sm font-medium text-[#5B6472]">
-        Memuat katalog produk Kedai Seduh...
+    <main className="flex min-h-screen items-center justify-center bg-white px-4">
+      <p className="text-sm font-medium text-[#635B55]">
+        Memuat katalog Kedai Seduh...
       </p>
     </main>
   );
@@ -54,11 +53,8 @@ function StorefrontLoadingFallback() {
 
 export default function HomePage() {
   return (
-    <>
-      <StoreHeader />
-      <Suspense fallback={<StorefrontLoadingFallback />}>
-        <StorefrontLoader />
-      </Suspense>
-    </>
+    <Suspense fallback={<StorefrontLoadingFallback />}>
+      <StorefrontLoader />
+    </Suspense>
   );
 }
