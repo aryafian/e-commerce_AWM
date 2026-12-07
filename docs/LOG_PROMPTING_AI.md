@@ -1,86 +1,80 @@
-# Log Prompting AI & Arsitektur Pengerjaan
+# Log Prompting AI & Alur Pengerjaan
 
 **Proyek:** Kedai Seduh (Mini E-Commerce Guest Checkout & Real-time Admin Dashboard)
-**AI Coding Tool:** Antigravity
-**Repositori:** `https://github.com/aryafian/e-commerce_AWM`
+**Tech Stack:** Next.js 16.5 (App Router, TypeScript, Tailwind CSS v4), Supabase (PostgreSQL, Auth, Realtime), Recharts
 
-Dokumen ini merangkum alur *prompting* berbasis arsitektur, keputusan desain sistem, audit keamanan, serta verifikasi build yang dijalankan selama pengembangan aplikasi menggunakan Next.js 16.5 (App Router, `cacheComponents`), TypeScript, Tailwind CSS v4, dan Supabase (PostgreSQL, Auth, Realtime, RPC).
-
----
-
-## 1. Pendekatan & Strategi Prompting
-
-Pengembangan dilakukan secara **inkremental dan terverifikasi** dengan empat prinsip utama:
-1. **Contract-First & Security-First:** Mendefinisikan skema relasional, Row Level Security (RLS), dan fungsi RPC PostgreSQL sebelum menulis komponen UI agar batas kepercayaan (*trust boundary*) antara klien anonim dan admin jelas sejak awal.
-2. **Version-Matched Grounding:** Menyesuaikan implementasi dengan konvensi Next.js 16.5 (`src/proxy.ts` menggantikan `middleware.ts`, `cookies()` dan `params` asinkron, serta `await connection()` pada boundary `<Suspense>` untuk `cacheComponents`).
-3. **Iterative Audit & Hardening:** Setiap perubahan fungsional diikuti audit kode statis (`npm run lint`), kompilasi produksi (`npm run build`), serta telaah kerentanan (race condition, IDOR, privilege escalation, CSV formula injection).
-4. **Atomic Commit Traceability:** Setiap tahap arsitektur, perbaikan bug, dan iterasi UI dipisahkan dalam commit Git tersendiri untuk memudahkan *debugging* dan *code review*.
+Dokumen ini mencatat prompt teknis yang digunakan selama pengembangan aplikasi beserta keputusan arsitektur di setiap tahap.
 
 ---
 
-## 2. Ringkasan Keputusan Arsitektur Hasil Prompting
+## 1. Perancangan Skema Database, RLS, & Transaksi Atomik
 
-| Lapisan | Keputusan Teknis | Alasan Arsitektural |
-|---|---|---|
-| **Database & Checkout** | RPC `place_order()` (`SECURITY DEFINER`) dengan `ORDER BY p.id FOR UPDATE OF p` | Menghitung total harga 100% di sisi server, mencegah *overselling* akibat *race condition*, dan mencegah *deadlock* saat dua pembeli memilih produk yang sama dalam urutan berbeda. |
-| **Privasi Struk Publik** | RPC `get_order_by_code()` dengan kode 32-bit hex (`KS-YYMMDD-XXXXXXXX`) dan *regex masking* | Pengunjung dapat melacak pesanan tanpa login tanpa membuka akses `SELECT` langsung ke tabel `public.orders`, sambil menyamarkan nomor HP dan sebagian alamat pengiriman. |
-| **Keamanan Panel Admin** | Proteksi 3 lapis: `src/proxy.ts` + Server Component `AdminLoader` (`admin_users`) + RLS `public.is_admin()` | Mencegah *auth bypass* maupun *privilege escalation*; pendaftaran akun pelanggan (`role: 'customer'`) tidak memiliki hak `INSERT` ke `public.admin_users`. |
-| **Rendering Next.js 16** | `<Suspense>` + `await connection()` + `serverNowIso` prop | Memenuhi aturan `cacheComponents: true` (Partial Prerendering) agar data dinamis & waktu server di-stream pada *request-time* tanpa memicu error `Blocking Route`. |
-| **State Keranjang & Stok** | `localStorage` + `useSyncExternalStore` + Supabase Realtime (`postgres_changes`) | Menjaga konsistensi keranjang lintas rute (`/`, `/katalog`) tanpa *hydration mismatch*, sekaligus menyinkronkan perubahan stok dari admin atau transaksi lain secara langsung. |
+**Prompt:**
+> Rancang skema PostgreSQL di Supabase untuk aplikasi mini e-commerce guest checkout dan dashboard admin real-time.
+> - Tabel: `products`, `orders`, `order_items` (simpan snapshot `product_name`, `unit_price`, dan generated column `subtotal`), serta `admin_users` yang terhubung ke `auth.users`.
+> - Aktifkan Row Level Security (RLS) di semua tabel. Pengunjung anonim hanya boleh membaca produk aktif (`is_active = true`), sementara `orders` dan `order_items` hanya boleh dibaca admin melalui fungsi `public.is_admin()`.
+> - Jangan izinkan `INSERT` langsung dari klien ke `orders`. Buat fungsi RPC `place_order()` dengan `SECURITY DEFINER` yang menghitung total harga langsung dari `public.products.price`, mengunci baris produk secara terurut (`ORDER BY p.id FOR UPDATE OF p`) untuk mencegah race condition stok dan deadlock, lalu membuat kode pesanan unik.
+> - Buat RPC `get_order_by_code()` untuk pelacakan struk tanpa login dengan menyamarkan nomor HP dan sebagian alamat, serta `set_order_status()` yang mengembalikan stok produk otomatis jika pesanan dibatalkan.
+> - Aktifkan publikasi `supabase_realtime` untuk tabel `orders`, `order_items`, dan `products`.
 
----
-
-## 3. Log Prompting & Alur Eksekusi Per Fase
-
-### Fase 1: Perancangan Arsitektur, Skema Supabase, & Fondasi Full-Stack
-- **Fokus Prompt:**
-  > Menerjemahkan spesifikasi teknis (Guest Checkout multi-produk + Real-time Admin Dashboard) menjadi arsitektur Next.js 16 + Supabase yang responsif, aksesibel (WCAG AA), dan ter-commit per modul.
-- **Eksekusi Teknis:**
-  - Merancang skema PostgreSQL pada `supabase/migrations/20261207000000_init_schema.sql`: tabel `products`, `orders`, `order_items` (dengan *snapshot* harga & `subtotal` *generated column*), `admin_users`, trigger `touch_updated_at`, kebijakan RLS ketat, publikasi `supabase_realtime`, serta 3 RPC (`place_order`, `get_order_by_code`, `set_order_status` dengan pengembalian stok otomatis saat pembatalan).
-  - Mengimplementasikan klien SSR/CSR Supabase (`@supabase/ssr`), proteksi rute di `src/proxy.ts`, storefront guest checkout, halaman struk `/pesanan/[code]`, serta dashboard admin dengan grafik Recharts.
-  - Menyusun dokumentasi awal (`PRD.md`, `ERD.md`, `FLOWCHART.md`, `DEPLOY_VERCEL.md`).
-- **Commit:** `2429727`, `e61c589`, `115fbf6`, `15d65c0`, `0fc13fd`, `a91b7bc`.
-
-### Fase 2: Telaah Bug, Concurrency Audit, & Security Hardening
-- **Fokus Prompt:**
-  > *"Telaah kembali kesalahan, bug, dan validasi yang kurang; instalasi dan jalankan audit keamanan `/bug-bounty` pada Next.js app, `proxy.ts`, seluruh RPC (`place_order`, `get_order_by_code`, `set_order_status`), dan kebijakan RLS (auth bypass, IDOR, race condition, manipulasi harga, kebocoran PII)."*
-- **Temuan & Perbaikan Arsitektural:**
-  - **PostgreSQL `FOR UPDATE` Outer Join Bug:** Mengubah `LEFT JOIN ... FOR UPDATE OF p` di `place_order()` menjadi pengecekan `NOT EXISTS` diikuti `INNER JOIN ... FOR UPDATE OF p` (karena PostgreSQL menolak row-locking pada sisi nullable outer join). Mengganti `extensions.gen_random_bytes` dengan `gen_random_uuid()` bawaan PostgreSQL 13+.
-  - **Validasi Input & Konsistensi Batas:** Menyelaraskan validasi panjang nama (2-80), nomor HP (`^\+?[0-9]{9,15}$`), alamat (10-300), dan catatan (maksimal 300) antara frontend dan RPC.
-  - **CSV Formula Injection & PII Masking:** Menambahkan *formula-prefix neutralization* pada ekspor CSV admin, meningkatkan entropi kode pesanan menjadi 8 hex (`KS-YYMMDD-XXXXXXXX`), dan menyamarkan sebagian alamat pada respons `get_order_by_code()`.
-- **Commit:** `da35de0`, `2f257d4`.
-
-### Fase 3: Integrasi Supabase Live & Penyesuaian Next.js 16 `cacheComponents`
-- **Fokus Prompt:**
-  > *"Integrasi environment Supabase (`.env.local`), inisialisasi akun admin di `admin_users`, serta perbaikan error runtime `Blocking Route: Date.now() while prerendering` pada Next.js 16.5 Turbopack."*
-- **Eksekusi Teknis:**
-  - Menambahkan `await connection()` dari `next/server` di dalam async server loader (`/`, `/katalog`, `/pesanan/[code]`, `/admin`) sebelum inisialisasi Supabase client dan pembacaan waktu server.
-  - Meneruskan `serverNowIso` sebagai prop dari Server Component ke `AdminDashboardClient` untuk menjamin determinisme SSR dan hidrasi.
-- **Commit:** `9606a72`.
-
-### Fase 4: Arsitektur Multi-Halaman, Sistem Desain Editorial, & Motion
-- **Fokus Prompt:**
-  > *"Menerapkan sistem desain editorial (tipografi hybrid `Pinyon Script` + `Plus Jakarta Sans`, hero 3-slide, efek sorot kartu produk, halaman login 2-kolom dengan registrasi customer, panel admin dengan sidebar & manajemen stok), memisahkan rute `/katalog`, `/tentang`, dan `/cek-pesanan`, serta memastikan sticky headbar dan motion berjalan mulus di desktop maupun mobile."*
-- **Eksekusi Teknis:**
-  - Memecah storefront menjadi rute terpisah (`/`, `/katalog`, `/tentang`, `/cek-pesanan`) dengan sinkronisasi keranjang lintas halaman melalui `src/lib/cart-storage.ts` (`useSyncExternalStore`).
-  - Memperbaiki kegagalan `position: fixed` / `sticky` pada headbar dengan menghapus properti `transform` dari animasi `page-enter` di `template.tsx` / `globals.css` agar tidak membentuk *containing block* baru.
-  - Mengimplementasikan animasi *scroll-reveal* satu kali (`Reveal.tsx` berbasis `IntersectionObserver` + `prefers-reduced-motion: reduce`).
-  - Memverifikasi rasio kontras seluruh palet warna terhadap standar WCAG AA (`contrast-check.py`).
-- **Commit:** `42db4bd`, `1a1b272`, `b6c0642`, `fb393ad`, `3c7c0d9`, `f5ad737`, `b1a6439`, `ba3e456`, `1ea7ff5`, `ea16401`, `84b28d5`, `499a4df`, `89fe32f`, `b17fa6b`.
-
-### Fase 5: Optimasi Memori/Komputasi, Kebersihan Kode, & Deployment
-- **Fokus Prompt:**
-  > *"Audit ulang efisiensi memori & komputasi, bersihkan komentar redundan (`/antislop-code`), pastikan keamanan pra-deploy Vercel, push ke repositori GitHub, dan lengkapi Submission Package."*
-- **Eksekusi Teknis:**
-  - Mengangkat `Intl.DateTimeFormat` menjadi *singleton* tingkat modul di `AdminDashboardClient.tsx` untuk menghindari alokasi berulang di dalam loop render.
-  - Menambahkan `highlightTimerRef` dengan pembersihan saat unmount dan guard `if (document.hidden) return;` pada polling `OrderReceiptClient.tsx` untuk menghemat request jaringan di background.
-  - Membersihkan komentar kode redundan tanpa mengubah perilaku runtime, memverifikasi `.env.local` tidak ter-track Git, lalu push branch `main` ke GitHub dan menyusun dokumentasi pengguna beserta *screenshot* aplikasi berjalan.
-- **Commit:** `4d57f2c` dan commit dokumentasi akhir.
+**Alur Pengerjaan:**
+- Menulis migrasi SQL di `supabase/migrations/20261207000000_init_schema.sql` dan data katalog awal di `supabase/seed.sql`.
+- Menjalankan transaksi pemesanan dan perubahan status lewat RPC di sisi database sehingga manipulasi harga maupun overselling stok tertahan langsung di PostgreSQL.
 
 ---
 
-## 4. Ringkasan Verifikasi Build & Keamanan Akhir
+## 2. Arsitektur Next.js 16 App Router, Proteksi Rute, & Storefront
 
-- **Static Analysis (`npm run lint`):** 0 error.
-- **Production Build (`npm run build`):** Seluruh 10 rute App Router (`/`, `/katalog`, `/tentang`, `/cek-pesanan`, `/pesanan/[code]`, `/admin`, `/admin/login`, `/_not-found`) terkompilasi bersih dengan `Proxy (Middleware)` aktif.
-- **Secret Hygiene:** `git ls-files ".env*"` hanya mencatat `.env.example`; tidak ada kredensial sensitif maupun `SUPABASE_SERVICE_ROLE_KEY` di repositori atau bundel klien.
+**Prompt:**
+> Bangun aplikasi Next.js 16 dengan struktur rute App Router berikut:
+> - Gunakan `src/proxy.ts` (konvensi Next.js 16) untuk me-refresh sesi Supabase Auth dan mengalihkan akses ke `/admin` yang belum login ke `/admin/login`. Tambahkan verifikasi lapis kedua di Server Component `src/app/admin/page.tsx` terhadap tabel `public.admin_users`.
+> - Terapkan `await connection()` dari `next/server` di dalam async Server Component di bawah boundary `<Suspense>` agar kompatibel dengan `cacheComponents: true` (Partial Prerendering) tanpa error prerender `Date.now()`.
+> - Bangun alur guest checkout multi-produk pada `/` dan `/katalog` dengan kontrol kuantitas (`-` / `+`) yang dibatasi oleh stok database, validasi input klien (nama 2-80 karakter, nomor HP 9-15 digit, alamat 10-300 karakter), serta halaman struk `/pesanan/[code]` dengan pembaruan status otomatis.
+
+**Alur Pengerjaan:**
+- Mengimplementasikan `src/lib/supabase/server.ts` (`await cookies()`), `src/lib/supabase/client.ts`, `src/proxy.ts`, serta halaman `/`, `/katalog`, `/tentang`, `/cek-pesanan`, `/pesanan/[code]`, `/admin/login`, dan `/admin`.
+- Menghubungkan komponen katalog dengan listener `postgres_changes` pada tabel `products` agar perubahan stok langsung terlihat di browser pembeli.
+
+---
+
+## 3. Dashboard Admin Real-time & Manajemen Stok
+
+**Prompt:**
+> Bangun panel admin di `/admin` dengan tata letak sidebar tetap di desktop dan drawer pada mobile:
+> - Sediakan navigasi `Dashboard`, `Orders`, `Products`, dan `Analytics`, serta filter rentang waktu (`7d`, `30d`, `90d`, `Semua`).
+> - Langgani event `INSERT` dan `UPDATE` pada tabel `orders`, `order_items`, dan `products` lewat Supabase Realtime. Saat pesanan baru masuk, sisipkan ke baris teratas tabel dengan highlight sementara tanpa reload halaman.
+> - Hitung metrik ringkasan (pesanan aktif, omzet hari ini, total omzet periode) dan render grafik omzet harian serta 5 produk terlaris menggunakan Recharts.
+> - Pada aksi pembatalan pesanan, tambahkan konfirmasi dua langkah inline sebelum memanggil `set_order_status('dibatalkan')`. Di tab `Products`, sediakan kontrol stok `-` / `+` dan toggle visibilitas produk.
+
+**Alur Pengerjaan:**
+- Membangun `src/components/AdminDashboardClient.tsx` yang memuat data awal dari Server Component (`src/app/admin/page.tsx`) beserta prop `serverNowIso` agar perhitungan tanggal konsisten antara SSR dan klien.
+- Menyertakan indikator status koneksi Realtime (`Live`, `Menghubungkan`, `Terputus`) pada topbar.
+
+---
+
+## 4. Arsitektur Multi-Halaman, State Keranjang, & Desain Sistem
+
+**Prompt:**
+> Pisahkan halaman toko menjadi rute khusus `/katalog`, `/tentang`, `/cek-pesanan`, dan buat halaman akses `/admin/login` dengan 3 tab (`Masuk`, `Daftar Akun` untuk registrasi akun pelanggan, dan `Cek Pesanan`):
+> - Pertahankan state keranjang saat pengguna berpindah antara `/` dan `/katalog` menggunakan `localStorage` dan `useSyncExternalStore` agar bebas hydration mismatch.
+> - Gunakan sistem desain warm espresso-amber (`#1A1411`, `#6B5443 -> #4E3C2F`, `#F4EFEA`, `#F7F5F2`) dengan verifikasi kontras WCAG AA minimal 4.5:1 untuk teks.
+> - Terapkan persistent sticky headbar yang selalu menempel saat di-scroll dengan memastikan tidak ada properti CSS `transform` permanen pada ancestor-nya. Pada mobile, gunakan menu hamburger dan ikon silang serta tombol dengan target sentuh minimal 40-44px.
+
+**Alur Pengerjaan:**
+- Membuat `src/lib/cart-storage.ts` berbasis `useSyncExternalStore` untuk sinkronisasi keranjang lintas rute dan lintas komponen (`StoreHeader` dan `StorefrontClient`).
+- Menghapus `transform` dari animasi transisi rute `.page-enter` di `src/app/globals.css` agar `fixed` dan `sticky` header tetap menempel ke viewport.
+- Mengimplementasikan `Reveal.tsx` (`IntersectionObserver` satu kali) dan `hero-rise` dengan `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 5. Audit Keamanan, Optimasi Memori, & Verifikasi Pra-Deploy
+
+**Prompt:**
+> Lakukan audit menyeluruh pada skema SQL dan kode TypeScript/React sebelum rilis produksi:
+> - Periksa potensi SQL/PostgreSQL runtime bug pada `place_order()`, pastikan tidak ada row-locking pada outer join, dan verifikasi proteksi privilege escalation pada registrasi customer.
+> - Hilangkan alokasi berulang di dalam loop render (angkat `Intl.DateTimeFormat` menjadi singleton modul), bersihkan `setTimeout` di `useEffect` saat unmount, dan hentikan request polling pada `/pesanan/[code]` ketika tab browser tidak aktif (`document.hidden`).
+> - Jalankan `npm run lint` dan `npm run build` untuk memastikan seluruh rute App Router terkompilasi tanpa error.
+
+**Alur Pengerjaan:**
+- Memperbaiki query `FOR UPDATE OF p` di `place_order()` menggunakan `INNER JOIN` setelah validasi `NOT EXISTS`, menyamarkan sebagian alamat pada `get_order_by_code()`, serta mengoptimalkan formatter tanggal, cleanup timer, dan polling tab tersembunyi.
+- Memverifikasi hasil akhir dengan `npm run lint` (0 error) dan `npm run build` (10/10 rute lulus).
