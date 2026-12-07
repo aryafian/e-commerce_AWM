@@ -1,38 +1,32 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { AwmBar } from './AwmBar';
+import {
+  getCartSnapshot,
+  getServerCartSnapshot,
+  subscribeCart,
+} from '@/lib/cart-storage';
 
 interface StoreHeaderProps {
-  activePath?: '/' | '/katalog' | '/tentang' | '/admin';
+  activePath?: '/' | '/katalog' | '/tentang' | '/cek-pesanan' | '/admin';
+  onCartClick?: () => void;
 }
 
-export function StoreHeader({ activePath }: StoreHeaderProps = {}) {
-  const router = useRouter();
-  const [lookupOpen, setLookupOpen] = useState(false);
-  const [orderCode, setOrderCode] = useState('');
-  const [lookupError, setLookupError] = useState('');
+export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) {
+  const quantities = useSyncExternalStore(
+    subscribeCart,
+    getCartSnapshot,
+    getServerCartSnapshot
+  );
 
-  function handleLookupSubmit(e: FormEvent) {
-    e.preventDefault();
-    const cleaned = orderCode.trim().toUpperCase();
-    if (!cleaned) {
-      setLookupError('Masukkan kode pesanan terlebih dahulu.');
-      return;
-    }
-    setLookupError('');
-    setLookupOpen(false);
-    router.push(`/pesanan/${encodeURIComponent(cleaned)}`);
-  }
+  const totalItems = Object.values(quantities).reduce((sum, q) => sum + q, 0);
 
   function linkClass(href: string) {
     const active = activePath === href;
     return `inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-      active
-        ? 'bg-[#1A1411] text-white'
-        : 'text-[#1A1411] hover:bg-white'
+      active ? 'bg-[#1A1411] text-white' : 'text-[#1A1411] hover:bg-white'
     }`;
   }
 
@@ -63,78 +57,102 @@ export function StoreHeader({ activePath }: StoreHeaderProps = {}) {
           <Link href="/tentang" className={linkClass('/tentang')}>
             Tentang
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setLookupOpen((prev) => !prev);
-              setLookupError('');
-            }}
-            aria-expanded={lookupOpen}
-            className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium text-[#1A1411] transition-colors hover:bg-white sm:text-sm"
-          >
+          <Link href="/cek-pesanan" className={linkClass('/cek-pesanan')}>
             Cek Pesanan
-          </button>
-          <Link href="/admin" className={linkClass('/admin')}>
-            Admin
           </Link>
         </nav>
 
-        <Link
-          href="/katalog"
-          className="hidden min-h-[44px] items-center gap-3 rounded-full bg-[#1A1411] py-1 pr-1.5 pl-4 text-xs font-semibold text-white transition-colors hover:bg-[#3B2A20] sm:inline-flex sm:text-sm"
-        >
-          <span>Pesan Sekarang</span>
-          <span
-            aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1A1411]"
-          >
-            →
-          </span>
-        </Link>
-      </div>
-
-      {lookupOpen && (
-        <div className="border-t border-[#E8E2DC] bg-[#F7F5F2]">
-          <form
-            onSubmit={handleLookupSubmit}
-            className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-8"
-          >
-            <label
-              htmlFor="header-order-code"
-              className="text-sm font-medium text-[#1A1411]"
-            >
-              Kode pesanan:
-            </label>
-            <div className="flex flex-1 gap-2 sm:max-w-md">
-              <input
-                id="header-order-code"
-                type="text"
-                autoFocus
-                value={orderCode}
-                onChange={(e) => setOrderCode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setLookupOpen(false);
-                  }
-                }}
-                placeholder="Contoh: KS-261207-A1B2C3D4"
-                className="min-h-[44px] flex-1 rounded-full border border-[#CFC6BD] bg-white px-4 text-sm text-[#1A1411] placeholder:text-[#635B55]"
-              />
+        <div className="flex items-center gap-2">
+          {totalItems > 0 ? (
+            onCartClick ? (
               <button
-                type="submit"
-                className="min-h-[44px] rounded-full bg-[#1A1411] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#3B2A20]"
+                type="button"
+                onClick={onCartClick}
+                aria-label={`Buka keranjang (${totalItems} item)`}
+                className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#1A1411]/35 bg-transparent text-[#1A1411] transition-colors hover:bg-[#1A1411]/5"
               >
-                Lihat
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="9" cy="20" r="1.5" />
+                  <circle cx="18" cy="20" r="1.5" />
+                  <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.5L21.5 7H6.2" />
+                </svg>
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#9A4D18] px-1 text-[11px] font-bold text-white tabular-nums">
+                  {totalItems}
+                </span>
               </button>
-            </div>
-            {lookupError && (
-              <p role="alert" className="text-sm font-medium text-[#9E222F]">
-                {lookupError}
-              </p>
-            )}
-          </form>
+            ) : (
+              <Link
+                href="/katalog#checkout"
+                aria-label={`Buka keranjang (${totalItems} item)`}
+                className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#1A1411]/35 bg-transparent text-[#1A1411] transition-colors hover:bg-[#1A1411]/5"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="9" cy="20" r="1.5" />
+                  <circle cx="18" cy="20" r="1.5" />
+                  <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.5L21.5 7H6.2" />
+                </svg>
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#9A4D18] px-1 text-[11px] font-bold text-white tabular-nums">
+                  {totalItems}
+                </span>
+              </Link>
+            )
+          ) : (
+            <Link
+              href="/katalog"
+              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border border-[#1A1411]/35 bg-transparent px-4 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#1A1411]/5 sm:text-sm"
+            >
+              <span>Pesan</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+
+          <Link
+            href="/admin"
+            aria-label="Masuk akun / Panel Admin"
+            title="Masuk akun / Panel Admin"
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors ${
+              activePath === '/admin'
+                ? 'border-[#1A1411] bg-[#1A1411] text-white'
+                : 'border-[#1A1411]/30 bg-transparent text-[#1A1411] hover:bg-[#1A1411]/5'
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          </Link>
         </div>
-      )}
+      </div>
 
       <AwmBar />
     </header>

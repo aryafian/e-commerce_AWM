@@ -67,6 +67,21 @@ const CATEGORY_OPTIONS: { value: CategoryFilter; label: string }[] = [
   { value: 'alat_seduh', label: 'Alat Seduh' },
 ];
 
+const HERO_SLIDES = [
+  {
+    src: '/images/hero-coffee.jpg',
+    alt: 'Seduh kopi pour-over manual dengan teko leher angsa',
+  },
+  {
+    src: '/images/hero-slide-2.jpg',
+    alt: 'Secangkir kopi hangat dengan latte art di meja kayu',
+  },
+  {
+    src: '/images/prod-beans-2.jpg',
+    alt: 'Biji kopi sangrai pilihan siap digiling',
+  },
+];
+
 export function StorefrontClient({
   initialProducts,
   configError,
@@ -83,10 +98,8 @@ export function StorefrontClient({
   );
 
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [lookupOpen, setLookupOpen] = useState(false);
-  const [lookupCode, setLookupCode] = useState('');
-  const [lookupError, setLookupError] = useState('');
   const [scrolled, setScrolled] = useState(false);
+  const [heroIndex, setHeroIndex] = useState(0);
 
   const [fields, setFields] = useState<CheckoutFields>({
     name: '',
@@ -145,16 +158,24 @@ export function StorefrontClient({
   }, [mode]);
 
   useEffect(() => {
-    if (!checkoutModalOpen && !lookupOpen) return;
+    if (mode !== 'landing') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [mode]);
+
+  useEffect(() => {
+    if (!checkoutModalOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setCheckoutModalOpen(false);
-        setLookupOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [checkoutModalOpen, lookupOpen]);
+  }, [checkoutModalOpen]);
 
   const activeProducts = useMemo(
     () => products.filter((p) => p.is_active),
@@ -317,18 +338,6 @@ export function StorefrontClient({
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function handleLookupSubmit(e: FormEvent) {
-    e.preventDefault();
-    const cleaned = lookupCode.trim().toUpperCase();
-    if (!cleaned) {
-      setLookupError('Masukkan kode pesanan terlebih dahulu.');
-      return;
-    }
-    setLookupError('');
-    setLookupOpen(false);
-    router.push(`/pesanan/${encodeURIComponent(cleaned)}`);
   }
 
   function renderProductGrid() {
@@ -685,7 +694,10 @@ export function StorefrontClient({
     <div className="min-h-screen bg-white text-[#1A1411]">
       {mode === 'catalog' ? (
         <>
-          <StoreHeader activePath="/katalog" />
+          <StoreHeader
+            activePath="/katalog"
+            onCartClick={() => setCheckoutModalOpen(true)}
+          />
 
           <main className="mx-auto max-w-6xl px-4 pt-10 pb-32 sm:px-8 sm:pt-14">
             {configError && (
@@ -806,12 +818,8 @@ export function StorefrontClient({
                 >
                   Tentang
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLookupOpen(true);
-                    setLookupError('');
-                  }}
+                <Link
+                  href="/cek-pesanan"
                   className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
                     scrolled
                       ? 'text-[#1A1411] hover:bg-white'
@@ -819,49 +827,95 @@ export function StorefrontClient({
                   }`}
                 >
                   Cek Pesanan
-                </button>
-                <Link
-                  href="/admin"
-                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 text-xs font-medium transition-colors sm:text-sm ${
-                    scrolled
-                      ? 'text-[#1A1411] hover:bg-white'
-                      : 'text-white/95 hover:bg-white/15'
-                  }`}
-                >
-                  Admin
                 </Link>
               </nav>
 
-              <a
-                href={totalItems > 0 ? '#checkout' : '#koleksi'}
-                className={`inline-flex min-h-[44px] items-center gap-3 rounded-full py-1 pr-1.5 pl-4 text-xs font-semibold transition-colors sm:text-sm ${
-                  scrolled
-                    ? 'bg-[#1A1411] text-white hover:bg-[#3B2A20]'
-                    : 'bg-white text-[#1A1411] hover:bg-[#F7F5F2]'
-                }`}
-              >
-                <span>
-                  {totalItems > 0 ? `Keranjang (${totalItems})` : 'Pesan Sekarang'}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
-                    scrolled ? 'bg-white text-[#1A1411]' : 'bg-[#1A1411] text-white'
+              <div className="flex items-center gap-2">
+                {totalItems > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutModalOpen(true)}
+                    aria-label={`Buka keranjang (${totalItems} item)`}
+                    className={`relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border bg-transparent transition-colors ${
+                      scrolled
+                        ? 'border-[#1A1411]/35 text-[#1A1411] hover:bg-[#1A1411]/5'
+                        : 'border-white/50 text-white hover:bg-white/15'
+                    }`}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="9" cy="20" r="1.5" />
+                      <circle cx="18" cy="20" r="1.5" />
+                      <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.5L21.5 7H6.2" />
+                    </svg>
+                    <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#9A4D18] px-1 text-[11px] font-bold text-white tabular-nums">
+                      {totalItems}
+                    </span>
+                  </button>
+                ) : (
+                  <a
+                    href="#koleksi"
+                    className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-full border bg-transparent px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                      scrolled
+                        ? 'border-[#1A1411]/35 text-[#1A1411] hover:bg-[#1A1411]/5'
+                        : 'border-white/50 text-white hover:bg-white/15'
+                    }`}
+                  >
+                    <span>Pesan</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                )}
+
+                <Link
+                  href="/admin"
+                  aria-label="Masuk akun / Panel Admin"
+                  title="Masuk akun / Panel Admin"
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border bg-transparent transition-colors ${
+                    scrolled
+                      ? 'border-[#1A1411]/30 text-[#1A1411] hover:bg-[#1A1411]/5'
+                      : 'border-white/50 text-white hover:bg-white/15'
                   }`}
                 >
-                  →
-                </span>
-              </a>
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+                  </svg>
+                </Link>
+              </div>
             </div>
           </header>
 
-          {/* SECTION 1: Full-bleed warm amber-espresso editorial hero */}
+          {/* SECTION 1: Full-bleed warm amber-espresso editorial hero with 3 rotating slides */}
           <section className="relative overflow-hidden bg-[#22160F] text-white">
-            <img
-              src="/images/hero-coffee.jpg"
-              alt="Seduh kopi pour-over manual dengan teko leher angsa"
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
-            />
+            {HERO_SLIDES.map((slide, idx) => (
+              <img
+                key={slide.src}
+                src={slide.src}
+                alt={slide.alt}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ${
+                  idx === heroIndex ? 'opacity-70' : 'opacity-0'
+                }`}
+              />
+            ))}
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-b from-[#E58A36]/75 via-[#7A3F18]/45 to-[#160F0B]/95"
@@ -891,15 +945,38 @@ export function StorefrontClient({
                   </div>
                 </div>
 
-                <h1
-                  className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
-                  style={{ animationDelay: '200ms' }}
-                >
-                  <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
-                    S
-                  </span>
-                  eduh Lebih Hangat
-                </h1>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <h1
+                    className="hero-rise text-4xl font-light tracking-tight text-white sm:text-6xl lg:text-[5.5rem] lg:leading-[0.95]"
+                    style={{ animationDelay: '200ms' }}
+                  >
+                    <span className="font-script-initial pr-1 text-6xl sm:text-8xl lg:text-[7.5rem]">
+                      S
+                    </span>
+                    eduh Lebih Hangat
+                  </h1>
+
+                  <div
+                    role="group"
+                    aria-label="Pilih foto hero"
+                    className="flex items-center gap-2 pb-1"
+                  >
+                    {HERO_SLIDES.map((slide, idx) => (
+                      <button
+                        key={slide.src}
+                        type="button"
+                        onClick={() => setHeroIndex(idx)}
+                        aria-label={`Slide ${idx + 1}: ${slide.alt}`}
+                        aria-pressed={idx === heroIndex}
+                        className={`h-2.5 rounded-full transition-all ${
+                          idx === heroIndex
+                            ? 'w-7 bg-white'
+                            : 'w-2.5 bg-white/45 hover:bg-white/75'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -986,7 +1063,7 @@ export function StorefrontClient({
             </Reveal>
           </section>
 
-          {/* SECTION 3: Koleksi Terbaru (strictly 4 featured products + "Lihat Selengkapnya") */}
+          {/* SECTION 3: Koleksi Terbaru (strictly 4 products, no extra button) */}
           <section
             id="koleksi"
             className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-8 sm:py-16"
@@ -998,19 +1075,9 @@ export function StorefrontClient({
                   oleksi Terbaru
                 </h2>
 
-                <div className="flex flex-col gap-3 md:items-end">
-                  <p className="max-w-xs text-xs leading-relaxed text-[#635B55] md:text-right">
-                    Sangrai terukur. Stok diperbarui langsung. Lihat katalog lengkap untuk seluruh varian kopi dan alat seduh.
-                  </p>
-
-                  <Link
-                    href="/katalog"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1A1411] bg-white px-5 text-xs font-semibold text-[#1A1411] transition-colors hover:bg-[#1A1411] hover:text-white sm:text-sm"
-                  >
-                    <span>Lihat Selengkapnya</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
+                <p className="max-w-xs text-xs leading-relaxed text-[#635B55] md:text-right">
+                  Sangrai terukur. Stok diperbarui langsung. Kunjungi halaman Katalog untuk melihat seluruh varian.
+                </p>
               </div>
             </Reveal>
 
@@ -1034,17 +1101,9 @@ export function StorefrontClient({
                 <p className="max-w-xs text-2xl font-light leading-snug text-white sm:text-3xl">
                   aroma yang membentuk ruang
                 </p>
-                <div className="max-w-xs space-y-4">
-                  <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
-                    Setiap seduhan dirancang untuk menghadirkan kehangatan dan ketenangan di meja kerja maupun rumah Anda.
-                  </p>
-                  <Link
-                    href="/katalog"
-                    className="inline-flex min-h-[44px] items-center rounded-full border border-white/40 bg-white/10 px-5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-[#1A1411]"
-                  >
-                    Buka Katalog Lengkap
-                  </Link>
-                </div>
+                <p className="max-w-xs text-xs leading-relaxed text-white/85 sm:text-sm">
+                  Setiap seduhan dirancang untuk menghadirkan kehangatan dan ketenangan di meja kerja maupun rumah Anda.
+                </p>
               </div>
 
               <p
@@ -1057,15 +1116,6 @@ export function StorefrontClient({
                 eduh
               </p>
             </Reveal>
-          </section>
-
-          {/* SECTION 5: Integrated Guest Checkout Form */}
-          <section
-            id="checkout"
-            aria-label="Formulir pemesanan tanpa login"
-            className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12 pb-32 sm:px-8 sm:pt-16"
-          >
-            <Reveal>{renderCheckoutForm('page', false)}</Reveal>
           </section>
         </>
       )}
@@ -1100,61 +1150,10 @@ export function StorefrontClient({
           role="dialog"
           aria-modal="true"
           aria-label="Selesaikan pesanan"
-          className="fixed inset-0 z-40 flex items-end justify-center bg-[#1A1411]/60 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1A1411]/60 p-0 sm:items-center sm:p-4"
         >
           <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-[24px] bg-white sm:rounded-[24px]">
             {renderCheckoutForm('modal', true)}
-          </div>
-        </div>
-      )}
-
-      {/* Order lookup modal */}
-      {lookupOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Cek status pesanan"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#1A1411]/60 p-4"
-        >
-          <div className="w-full max-w-md rounded-[24px] bg-white p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#1A1411]">Cek Status Pesanan</h2>
-              <button
-                type="button"
-                onClick={() => setLookupOpen(false)}
-                className="min-h-[44px] rounded-full px-3 text-xs font-medium text-[#635B55] hover:bg-[#F7F5F2]"
-              >
-                Tutup
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-[#635B55]">
-              Masukkan kode struk Anda untuk melihat status pesanan terkini.
-            </p>
-            <form onSubmit={handleLookupSubmit} className="mt-4 space-y-3">
-              <label htmlFor="modal-order-code" className="sr-only">
-                Kode pesanan
-              </label>
-              <input
-                id="modal-order-code"
-                type="text"
-                autoFocus
-                value={lookupCode}
-                onChange={(e) => setLookupCode(e.target.value)}
-                placeholder="Contoh: KS-261207-A1B2C3D4"
-                className="min-h-[44px] w-full rounded-xl border border-[#CFC6BD] px-3.5 text-sm text-[#1A1411] placeholder:text-[#635B55]"
-              />
-              {lookupError && (
-                <p role="alert" className="text-xs font-medium text-[#9E222F]">
-                  {lookupError}
-                </p>
-              )}
-              <button
-                type="submit"
-                className="min-h-[44px] w-full rounded-full bg-[#1A1411] px-4 text-sm font-medium text-white hover:bg-[#3B2A20]"
-              >
-                Lihat Struk Pesanan
-              </button>
-            </form>
           </div>
         </div>
       )}
