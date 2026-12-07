@@ -75,8 +75,14 @@ export function StoreHeader() {
               <input
                 id="header-order-code"
                 type="text"
+                autoFocus
                 value={orderCode}
                 onChange={(e) => setOrderCode(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setLookupOpen(false);
+                  }
+                }}
                 placeholder="Contoh: KS-261207-A1B2C3"
                 className="min-h-[44px] flex-1 rounded-lg border border-[#C9B8AE] bg-white px-3 text-sm text-[#1E2B45] placeholder:text-[#5B6472]"
               />

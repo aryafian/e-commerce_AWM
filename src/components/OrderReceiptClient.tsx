@@ -26,9 +26,12 @@ export function OrderReceiptClient({
   const [receipt, setReceipt] = useState<OrderReceipt | null>(initialReceipt);
   const [copied, setCopied] = useState(false);
 
+  const receiptCode = receipt?.code;
+  const receiptStatus = receipt?.status;
+
   // Refresh receipt when admin updates status (polling lightly because anon cannot subscribe to orders RLS).
   useEffect(() => {
-    if (!receipt || receipt.status === 'selesai' || receipt.status === 'dibatalkan') {
+    if (!receiptCode || receiptStatus === 'selesai' || receiptStatus === 'dibatalkan') {
       return;
     }
     if (!isSupabaseConfigured()) return;
@@ -36,7 +39,7 @@ export function OrderReceiptClient({
     const timer = setInterval(async () => {
       const supabase = createBrowserSupabase();
       const { data } = await supabase.rpc('get_order_by_code', {
-        p_code: receipt.code,
+        p_code: receiptCode,
       });
       if (data) {
         setReceipt(data as OrderReceipt);
@@ -44,7 +47,7 @@ export function OrderReceiptClient({
     }, 8000);
 
     return () => clearInterval(timer);
-  }, [receipt]);
+  }, [receiptCode, receiptStatus]);
 
   async function copyCode() {
     if (!receipt) return;

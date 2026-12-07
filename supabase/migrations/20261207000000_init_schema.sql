@@ -133,10 +133,34 @@ as $$
 declare
   v_order_id uuid;
   v_code text;
+  v_name text := trim(coalesce(p_customer_name, ''));
+  v_phone text := case
+    when left(trim(coalesce(p_customer_phone, '')), 1) = '+'
+      then '+' || regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g')
+    else regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g')
+  end;
+  v_address text := trim(coalesce(p_shipping_address, ''));
+  v_note text := nullif(trim(coalesce(p_note, '')), '');
   v_total_items integer := 0;
   v_total_amount bigint := 0;
   v_line record;
 begin
+  if char_length(v_name) < 2 or char_length(v_name) > 80 then
+    raise exception using errcode = 'P0001', message = 'NAMA_TIDAK_VALID';
+  end if;
+
+  if v_phone !~ '^\+?[0-9]{9,15}$' then
+    raise exception using errcode = 'P0001', message = 'HP_TIDAK_VALID';
+  end if;
+
+  if char_length(v_address) < 10 or char_length(v_address) > 300 then
+    raise exception using errcode = 'P0001', message = 'ALAMAT_TIDAK_VALID';
+  end if;
+
+  if v_note is not null and char_length(v_note) > 300 then
+    raise exception using errcode = 'P0001', message = 'CATATAN_TERLALU_PANJANG';
+  end if;
+
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception using errcode = 'P0001', message = 'KERANJANG_KOSONG';
   end if;
@@ -151,18 +175,26 @@ begin
     from jsonb_array_elements(p_items) as item
     group by 1;
 
-  if exists (select 1 from _cart where quantity is null or quantity < 1 or quantity > 99) then
+  if exists (select 1 from _cart where product_id is null or quantity is null or quantity < 1 or quantity > 99) then
     raise exception using errcode = 'P0001', message = 'JUMLAH_TIDAK_VALID';
   end if;
 
+  if exists (
+    select 1 from _cart c
+    where not exists (select 1 from public.products p where p.id = c.product_id)
+  ) then
+    raise exception using errcode = 'P0001', message = 'PRODUK_TIDAK_TERSEDIA';
+  end if;
+
+  -- Inner join avoids PostgreSQL's restriction against FOR UPDATE on outer-joined nullable rows.
   for v_line in
     select p.id, p.name, p.price, p.stock, p.is_active, c.quantity
     from _cart c
-    left join public.products p on p.id = c.product_id
+    join public.products p on p.id = c.product_id
     order by p.id
     for update of p
   loop
-    if v_line.id is null or not v_line.is_active then
+    if not v_line.is_active then
       raise exception using errcode = 'P0001', message = 'PRODUK_TIDAK_TERSEDIA';
     end if;
     if v_line.stock < v_line.quantity then
@@ -176,17 +208,17 @@ begin
 
   loop
     v_code := 'KS-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-'
-      || upper(substr(encode(extensions.gen_random_bytes(4), 'hex'), 1, 6));
+      || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     exit when not exists (select 1 from public.orders where code = v_code);
   end loop;
 
   insert into public.orders (code, customer_name, customer_phone, shipping_address, note, total_items, total_amount)
   values (
     v_code,
-    trim(p_customer_name),
-    regexp_replace(p_customer_phone, '[^0-9+]', '', 'g'),
-    trim(p_shipping_address),
-    nullif(trim(coalesce(p_note, '')), ''),
+    v_name,
+    v_phone,
+    v_address,
+    v_note,
     v_total_items,
     v_total_amount
   )

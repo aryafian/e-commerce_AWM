@@ -24,8 +24,24 @@ interface FieldErrors {
   name?: string;
   phone?: string;
   address?: string;
+  note?: string;
   cart?: string;
 }
+
+function normalizePhone(raw: string): string {
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/[^0-9]/g, '');
+  return trimmed.startsWith('+') ? `+${digits}` : digits;
+}
+
+const RPC_ERROR_MESSAGES: Record<string, string> = {
+  NAMA_TIDAK_VALID: 'Nama pemesan harus 2 hingga 80 karakter.',
+  HP_TIDAK_VALID: 'Nomor HP atau WhatsApp harus 9 hingga 15 digit.',
+  ALAMAT_TIDAK_VALID: 'Alamat pengiriman harus 10 hingga 300 karakter.',
+  CATATAN_TERLALU_PANJANG: 'Catatan maksimal 300 karakter.',
+  KERANJANG_KOSONG: 'Pilih minimal satu produk sebelum mengirim pesanan.',
+  JUMLAH_TIDAK_VALID: 'Jumlah tiap produk harus antara 1 hingga 99.',
+};
 
 const CATEGORY_OPTIONS: { value: CategoryFilter; label: string }[] = [
   { value: 'semua', label: 'Semua' },
@@ -75,6 +91,11 @@ export function StorefrontClient({
             const inserted = payload.new as Product;
             if (inserted.is_active) {
               setProducts((prev) => [...prev, inserted]);
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const removed = payload.old as { id?: string };
+            if (removed.id) {
+              setProducts((prev) => prev.filter((item) => item.id !== removed.id));
             }
           }
         }
@@ -156,13 +177,18 @@ export function StorefrontClient({
     if (cleanName.length < 2 || cleanName.length > 80) {
       next.name = 'Nama pemesan minimal 2 karakter.';
     }
-    const digits = fields.phone.replace(/[^0-9+]/g, '');
+    const digits = normalizePhone(fields.phone);
     if (!/^\+?[0-9]{9,15}$/.test(digits)) {
       next.phone = 'Masukkan nomor HP atau WhatsApp yang valid (9-15 digit).';
     }
     const cleanAddress = fields.address.trim();
     if (cleanAddress.length < 10) {
       next.address = 'Alamat pengiriman minimal 10 karakter agar kurir mudah menemukan lokasi.';
+    } else if (cleanAddress.length > 300) {
+      next.address = 'Alamat pengiriman maksimal 300 karakter.';
+    }
+    if (fields.note.trim().length > 300) {
+      next.note = 'Catatan maksimal 300 karakter.';
     }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -202,7 +228,7 @@ export function StorefrontClient({
 
       const { data: orderCode, error } = await supabase.rpc('place_order', {
         p_customer_name: fields.name.trim(),
-        p_customer_phone: fields.phone.replace(/[^0-9+]/g, ''),
+        p_customer_phone: normalizePhone(fields.phone),
         p_shipping_address: fields.address.trim(),
         p_note: fields.note.trim() || null,
         p_items: payload,
@@ -218,7 +244,14 @@ export function StorefrontClient({
           setSubmitError('Salah satu produk tidak lagi tersedia. Silakan perbarui keranjang Anda.');
           await refreshProducts();
         } else {
-          setSubmitError(`Gagal mengirim pesanan: ${error.message}`);
+          const matchedKey = Object.keys(RPC_ERROR_MESSAGES).find((key) =>
+            error.message.includes(key)
+          );
+          setSubmitError(
+            matchedKey
+              ? RPC_ERROR_MESSAGES[matchedKey]
+              : `Gagal mengirim pesanan: ${error.message}`
+          );
         }
         return;
       }
@@ -315,6 +348,7 @@ export function StorefrontClient({
               id={isModal ? 'm-name' : 'd-name'}
               type="text"
               autoComplete="name"
+              maxLength={80}
               value={fields.name}
               onChange={(e) => {
                 setFields((f) => ({ ...f, name: e.target.value }));
@@ -365,6 +399,7 @@ export function StorefrontClient({
               id={isModal ? 'm-address' : 'd-address'}
               rows={2}
               autoComplete="street-address"
+              maxLength={300}
               value={fields.address}
               onChange={(e) => {
                 setFields((f) => ({ ...f, address: e.target.value }));
@@ -389,11 +424,19 @@ export function StorefrontClient({
             <input
               id={isModal ? 'm-note' : 'd-note'}
               type="text"
+              maxLength={300}
               value={fields.note}
-              onChange={(e) => setFields((f) => ({ ...f, note: e.target.value }))}
+              onChange={(e) => {
+                setFields((f) => ({ ...f, note: e.target.value }));
+                setFieldErrors((err) => ({ ...err, note: undefined }));
+              }}
               placeholder="Misal: giling medium untuk V60"
+              aria-invalid={Boolean(fieldErrors.note)}
               className="min-h-[44px] w-full rounded-lg border border-[#C9B8AE] bg-white px-3 text-sm text-[#1E2B45] placeholder:text-[#5B6472]"
             />
+            {fieldErrors.note && (
+              <p className="mt-1 text-xs font-medium text-[#C93644]">{fieldErrors.note}</p>
+            )}
           </div>
 
           {submitError && (

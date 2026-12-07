@@ -66,6 +66,7 @@ export function AdminDashboardClient({
   const [search, setSearch] = useState('');
   const [realtimeState, setRealtimeState] = useState<RealtimeState>('connecting');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const mounted = useSyncExternalStore(
@@ -103,6 +104,9 @@ export function AdminDashboardClient({
         (payload) => {
           const newOrder = payload.new as Order;
           setHighlightedId(newOrder.id);
+          setTimeout(() => {
+            setHighlightedId((curr) => (curr === newOrder.id ? null : curr));
+          }, 2500);
           void fetchSingleOrder(newOrder.id);
         }
       )
@@ -260,6 +264,7 @@ export function AdminDashboardClient({
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
       );
+      setConfirmCancelId(null);
     } catch {
       setActionError('Terjadi gangguan jaringan saat mengubah status pesanan.');
     } finally {
@@ -297,7 +302,7 @@ export function AdminDashboardClient({
         .join(',');
     });
 
-    const csv = [headers.join(','), ...rows].join('\n');
+    const csv = `\uFEFF${[headers.join(','), ...rows].join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -683,16 +688,36 @@ export function AdminDashboardClient({
                                 Selesai
                               </button>
                             )}
-                            {(order.status === 'baru' || order.status === 'diproses') && (
-                              <button
-                                type="button"
-                                disabled={updatingId === order.id}
-                                onClick={() => handleStatusChange(order.id, 'dibatalkan')}
-                                className="min-h-[44px] rounded-lg border border-[#E7B6BC] bg-white px-3 text-xs font-semibold text-[#C93644] hover:bg-[#FBE9EB] disabled:opacity-50"
-                              >
-                                Batalkan
-                              </button>
-                            )}
+                            {(order.status === 'baru' || order.status === 'diproses') &&
+                              (confirmCancelId === order.id ? (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={updatingId === order.id}
+                                    onClick={() => handleStatusChange(order.id, 'dibatalkan')}
+                                    className="min-h-[44px] rounded-lg bg-[#C93644] px-3 text-xs font-semibold text-white hover:bg-[#B42F3C] disabled:opacity-50"
+                                  >
+                                    Ya, Batalkan
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={updatingId === order.id}
+                                    onClick={() => setConfirmCancelId(null)}
+                                    className="min-h-[44px] rounded-lg border border-[#C9B8AE] bg-white px-2.5 text-xs font-medium text-[#1E2B45] hover:bg-[#F7EDE8]"
+                                  >
+                                    Tidak
+                                  </button>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={updatingId === order.id}
+                                  onClick={() => setConfirmCancelId(order.id)}
+                                  className="min-h-[44px] rounded-lg border border-[#E7B6BC] bg-white px-3 text-xs font-semibold text-[#C93644] hover:bg-[#FBE9EB] disabled:opacity-50"
+                                >
+                                  Batalkan
+                                </button>
+                              ))}
                           </div>
                         </td>
                       </tr>
@@ -768,16 +793,36 @@ export function AdminDashboardClient({
                             Selesai
                           </button>
                         )}
-                        {(order.status === 'baru' || order.status === 'diproses') && (
-                          <button
-                            type="button"
-                            disabled={updatingId === order.id}
-                            onClick={() => handleStatusChange(order.id, 'dibatalkan')}
-                            className="min-h-[44px] rounded-lg border border-[#E7B6BC] bg-white px-3.5 text-xs font-semibold text-[#C93644]"
-                          >
-                            Batalkan
-                          </button>
-                        )}
+                        {(order.status === 'baru' || order.status === 'diproses') &&
+                          (confirmCancelId === order.id ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={updatingId === order.id}
+                                onClick={() => handleStatusChange(order.id, 'dibatalkan')}
+                                className="min-h-[44px] rounded-lg bg-[#C93644] px-3.5 text-xs font-semibold text-white"
+                              >
+                                Ya, Batalkan
+                              </button>
+                              <button
+                                type="button"
+                                disabled={updatingId === order.id}
+                                onClick={() => setConfirmCancelId(null)}
+                                className="min-h-[44px] rounded-lg border border-[#C9B8AE] bg-white px-3 text-xs font-medium text-[#1E2B45]"
+                              >
+                                Tidak
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={updatingId === order.id}
+                              onClick={() => setConfirmCancelId(order.id)}
+                              className="min-h-[44px] rounded-lg border border-[#E7B6BC] bg-white px-3.5 text-xs font-semibold text-[#C93644]"
+                            >
+                              Batalkan
+                            </button>
+                          ))}
                       </div>
                     </div>
                   </li>
