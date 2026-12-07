@@ -113,7 +113,6 @@ export function StorefrontClient({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Sync live catalog stock updates from Supabase Realtime.
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     const supabase = createBrowserSupabase();
@@ -773,7 +772,6 @@ export function StorefrontClient({
         </>
       ) : (
         <>
-          {/* Persistent fixed headbar on landing page */}
           <header
             className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
               scrolled || mobileMenuOpen
@@ -953,7 +951,6 @@ export function StorefrontClient({
             )}
           </header>
 
-          {/* SECTION 1: Full-bleed warm amber-espresso editorial hero with 3 rotating slides */}
           <section className="relative overflow-hidden bg-[#22160F] text-white">
             {HERO_SLIDES.map((slide, idx) => (
               <img
@@ -1050,7 +1047,6 @@ export function StorefrontClient({
             </div>
           )}
 
-          {/* SECTION 2: Editorial Split Story */}
           <section className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
             <Reveal>
               <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
@@ -1114,7 +1110,6 @@ export function StorefrontClient({
             </Reveal>
           </section>
 
-          {/* SECTION 3: Koleksi Terbaru (strictly 4 products, no extra button) */}
           <section
             id="koleksi"
             className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-8 sm:py-16"
@@ -1144,7 +1139,6 @@ export function StorefrontClient({
             </div>
           </section>
 
-          {/* SECTION 4: Dark Editorial Banner */}
           <section className="relative mt-8 overflow-hidden bg-[#1D140E] text-white">
             <img
               src="/images/editorial-banner.jpg"
@@ -1182,7 +1176,6 @@ export function StorefrontClient({
         </>
       )}
 
-      {/* Floating cart bar when buyer has selected items */}
       {totalItems > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E8E2DC] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(26,20,17,0.08)] backdrop-blur-sm">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
@@ -1205,7 +1198,6 @@ export function StorefrontClient({
         </div>
       )}
 
-      {/* Quick checkout modal */}
       {checkoutModalOpen && (
         <div
           role="dialog"

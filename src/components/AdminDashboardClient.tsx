@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -65,13 +65,15 @@ const SECTION_TITLES: Record<AdminSection, string> = {
 
 const emptySubscribe = () => () => { };
 
+const jakartaDateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function getJakartaDateKey(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(iso));
+  return jakartaDateKeyFormatter.format(new Date(iso));
 }
 
 function getInitials(email: string): string {
@@ -86,6 +88,7 @@ export function AdminDashboardClient({
   serverNowIso,
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [section, setSection] = useState<AdminSection>('dashboard');
   const [dateRange, setDateRange] = useState<DateRange>('30d');
@@ -108,7 +111,6 @@ export function AdminDashboardClient({
     () => false
   );
 
-  // Close mobile sidebar drawer on Escape.
   useEffect(() => {
     if (!sidebarOpen) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -118,7 +120,6 @@ export function AdminDashboardClient({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [sidebarOpen]);
 
-  // Subscribe to realtime changes on orders, order_items, and products.
   useEffect(() => {
     const supabase = createBrowserSupabase();
 
@@ -148,8 +149,12 @@ export function AdminDashboardClient({
         (payload) => {
           const newOrder = payload.new as Order;
           setHighlightedId(newOrder.id);
-          setTimeout(() => {
+          if (highlightTimerRef.current) {
+            clearTimeout(highlightTimerRef.current);
+          }
+          highlightTimerRef.current = setTimeout(() => {
             setHighlightedId((curr) => (curr === newOrder.id ? null : curr));
+            highlightTimerRef.current = null;
           }, 2500);
           void fetchSingleOrder(newOrder.id);
         }
@@ -201,6 +206,9 @@ export function AdminDashboardClient({
       });
 
     return () => {
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
+      }
       supabase.removeChannel(channel);
     };
   }, []);
@@ -518,7 +526,6 @@ export function AdminDashboardClient({
           </nav>
         </div>
 
-        {/* Bottom admin profile block matching the reference sidebar */}
         <div className="mt-6 border-t border-[#E8E2DC] pt-4">
           <div className="flex items-center gap-3 px-1">
             <div
@@ -1085,12 +1092,10 @@ export function AdminDashboardClient({
 
   return (
     <div className="flex min-h-screen bg-[#F7F5F2] text-[#1A1411]">
-      {/* Persistent desktop left sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-[#E8E2DC] bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile drawer sidebar */}
       {sidebarOpen && (
         <div
           role="dialog"
@@ -1111,7 +1116,6 @@ export function AdminDashboardClient({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky topbar harmonized with the warm espresso-amber landing theme */}
         <header className="sticky top-0 z-30 border-b border-[#E8E2DC] bg-white/95 backdrop-blur-md">
           <div className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
@@ -1155,7 +1159,6 @@ export function AdminDashboardClient({
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {/* Segmented period switcher (7d | 30d | 90d | Semua) */}
               <div
                 role="group"
                 aria-label="Rentang waktu"

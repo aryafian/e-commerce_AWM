@@ -228,10 +228,8 @@ export default function AdminLoginPage() {
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
         <div className="grid w-full grid-cols-1 overflow-hidden rounded-[28px] border border-[#E8E2DC] bg-white p-3 shadow-[0_12px_40px_rgba(26,20,17,0.06)] lg:grid-cols-2 lg:gap-3">
-          {/* Left column: segmented mode pill + centered form */}
           <div className="flex flex-col justify-between px-3 py-6 sm:px-10 sm:py-10">
             <div className="mx-auto w-full max-w-sm">
-              {/* Top segmented pill switcher */}
               <div className="mb-6 flex justify-center sm:mb-7">
                 <div
                   role="tablist"
@@ -605,7 +603,6 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          {/* Right column: editorial coffee visual + frosted overlay card with slide arrows */}
           <div className="relative hidden min-h-[380px] overflow-hidden rounded-[22px] bg-[#22160F] lg:block lg:min-h-[580px]">
             {SHOWCASE_SLIDES.map((slide, idx) => (
               <img

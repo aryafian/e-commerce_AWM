@@ -37,6 +37,7 @@ export function OrderReceiptClient({
     if (!isSupabaseConfigured()) return;
 
     const timer = setInterval(async () => {
+      if (document.hidden) return;
       const supabase = createBrowserSupabase();
       const { data } = await supabase.rpc('get_order_by_code', {
         p_code: receiptCode,

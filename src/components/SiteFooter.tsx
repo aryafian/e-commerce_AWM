@@ -5,7 +5,6 @@ export function SiteFooter() {
     <footer className="bg-white px-3 pt-10 pb-4 sm:px-5 sm:pt-12 sm:pb-5">
       <div className="w-full rounded-[28px] border border-[#E8E2DC] bg-[#F7F5F2] px-6 py-10 sm:px-10 sm:py-12">
         <div className="mx-auto max-w-6xl">
-          {/* Top intro row without action button */}
           <div className="border-b border-[#E8E2DC] pb-8">
             <h2 className="text-xl font-semibold tracking-tight text-[#1A1411] sm:text-2xl">
               Pesan kopi pilihan Anda hari ini
@@ -15,7 +14,6 @@ export function SiteFooter() {
             </p>
           </div>
 
-          {/* Middle brand + real link columns */}
           <div className="grid grid-cols-1 gap-10 border-b border-[#E8E2DC] py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
               <Link
@@ -98,7 +96,6 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Bottom copyright row */}
           <div className="flex flex-col justify-between gap-3 pt-8 text-xs text-[#635B55] sm:flex-row sm:items-center">
             <p>&copy; 2026 Kedai Seduh. Tes Teknis PT Amarta Wiraguna Mandiri.</p>
             <p>Guest Checkout &amp; Real-time Order Dashboard</p>

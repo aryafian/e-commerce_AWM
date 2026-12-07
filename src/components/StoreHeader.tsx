@@ -63,7 +63,6 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
           <span>Kedai Seduh</span>
         </Link>
 
-        {/* Desktop navigation */}
         <nav
           aria-label="Navigasi toko"
           className="hidden items-center gap-1 rounded-full border border-[#E8E2DC] bg-[#F7F5F2] px-2 py-1 md:flex"
@@ -176,7 +175,6 @@ export function StoreHeader({ activePath, onCartClick }: StoreHeaderProps = {}) 
         </div>
       </div>
 
-      {/* Mobile navigation panel */}
       {mobileMenuOpen && (
         <nav
           aria-label="Navigasi mobile"
