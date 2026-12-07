@@ -61,8 +61,8 @@ erDiagram
    - **RLS:** `SELECT` terbuka untuk produk `is_active = true` (atau semua produk bagi admin); `UPDATE` hanya diizinkan untuk admin.
 
 2. **`public.orders`**
-   - Menyimpan header transaksi pelanggan tamu, lengkap dengan kode unik (`KS-YYMMDD-XXXXXX`) dan status (`baru`, `diproses`, `selesai`, `dibatalkan`).
-   - **RLS:** Hanya admin (`public.is_admin()`) yang dapat melakukan `SELECT`. Pelanggan tamu membuat pesanan lewat fungsi `place_order` dan melihat struk lewat `get_order_by_code` (nomor HP disamarkan).
+   - Menyimpan header transaksi pelanggan tamu, lengkap dengan kode unik (`KS-YYMMDD-XXXXXXXX`, 8 karakter hex acak) dan status (`baru`, `diproses`, `selesai`, `dibatalkan`).
+   - **RLS:** Hanya admin (`public.is_admin()`) yang dapat melakukan `SELECT`. Pelanggan tamu membuat pesanan lewat fungsi `place_order` dan melihat struk lewat `get_order_by_code` (nomor HP dan sebagian alamat disamarkan).
 
 3. **`public.order_items`**
    - Menyimpan rincian produk per pesanan dengan constraint unik `(order_id, product_id)`.
@@ -76,6 +76,6 @@ erDiagram
 ## Fungsi RPC & Realtime
 
 - `place_order(...)`: `SECURITY DEFINER`, mengunci baris produk (`FOR UPDATE`), memvalidasi stok, menghitung total dari harga database, membuat order + item, dan mengurangi stok secara atomik.
-- `get_order_by_code(p_code)`: `SECURITY DEFINER`, mengembalikan rincian pesanan untuk halaman struk publik dengan nomor HP yang disamarkan.
+- `get_order_by_code(p_code)`: `SECURITY DEFINER`, mengembalikan rincian pesanan untuk halaman struk publik dengan nomor HP dan bagian tengah alamat yang disamarkan.
 - `set_order_status(p_order_id, p_status)`: `SECURITY DEFINER`, memvalidasi hak admin serta transisi status satu arah (`baru -> diproses -> selesai`, atau `baru/diproses -> dibatalkan`), dan mengembalikan stok saat pesanan dibatalkan.
 - Publikasi `supabase_realtime` diaktifkan pada tabel `orders`, `order_items`, dan `products`.
