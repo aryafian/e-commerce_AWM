@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { AdminDashboardClient } from '@/components/AdminDashboardClient';
 import { createServerSupabase } from '@/lib/supabase/server';
-import type { Order } from '@/lib/types';
+import type { Order, Product } from '@/lib/types';
 
 async function AdminLoader() {
   await connection();
@@ -56,20 +56,24 @@ async function AdminLoader() {
     );
   }
 
-  const { data: orders, error } = await supabase
-    .from('orders')
-    .select('*, order_items(*)')
-    .order('created_at', { ascending: false })
-    .limit(200);
+  const [{ data: orders, error: ordersError }, { data: products }] =
+    await Promise.all([
+      supabase
+        .from('orders')
+        .select('*, order_items(*)')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase.from('products').select('*').order('category').order('name'),
+    ]);
 
-  if (error) {
+  if (ordersError) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-10">
         <div
           role="alert"
-          className="rounded-xl border border-[#E7B6BC] bg-[#FBE9EB] p-5 text-sm text-[#9E222F]"
+          className="rounded-2xl border border-[#F3C6CB] bg-[#FDF2F2] p-5 text-sm text-[#9E222F]"
         >
-          Gagal memuat data pesanan: {error.message}
+          Gagal memuat data pesanan: {ordersError.message}
         </div>
       </main>
     );
@@ -78,6 +82,7 @@ async function AdminLoader() {
   return (
     <AdminDashboardClient
       initialOrders={(orders ?? []) as Order[]}
+      initialProducts={(products ?? []) as Product[]}
       adminEmail={user.email ?? 'Admin'}
       serverNowIso={new Date().toISOString()}
     />
