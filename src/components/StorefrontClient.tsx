@@ -1104,15 +1104,9 @@ export function StorefrontClient({
                   <div className="mt-7 flex flex-wrap gap-3">
                     <Link
                       href="/tentang"
-                      className="inline-flex min-h-[44px] items-center rounded-full bg-[#1A1411] px-6 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] sm:text-sm"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1411] px-6 text-xs font-medium text-white transition-colors hover:bg-[#3B2A20] sm:text-sm"
                     >
                       Tentang Kedai Seduh
-                    </Link>
-                    <Link
-                      href="/katalog"
-                      className="inline-flex min-h-[44px] items-center rounded-full border border-[#CFC6BD] bg-white px-6 text-xs font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2] sm:text-sm"
-                    >
-                      Lihat Semua Produk
                     </Link>
                   </div>
                 </div>
@@ -1139,6 +1133,15 @@ export function StorefrontClient({
             </Reveal>
 
             <Reveal delayMs={80}>{renderProductGrid()}</Reveal>
+
+            <div className="mt-8 flex justify-center">
+              <Link
+                href="/katalog"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#CFC6BD] bg-white px-6 text-xs font-medium text-[#1A1411] transition-colors hover:bg-[#F7F5F2] sm:text-sm"
+              >
+                Lihat Semua Produk
+              </Link>
+            </div>
           </section>
 
           {/* SECTION 4: Dark Editorial Banner */}
